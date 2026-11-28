@@ -22,7 +22,8 @@ pnpm dev
 ```
 
 `pnpm dev` creates `.env` from `.env.example` if it is missing (or adds the settings an
-older `.env` lacks), checks that the ports are free, starts the infrastructure in Docker
+older `.env` lacks), adds a local key pair for access tokens to it (ADR
+[0026](docs/adr/0026-tokens-verified-in-the-gateway.md); never committed), checks that the ports are free, starts the infrastructure in Docker
 Compose (3 × PostgreSQL, RabbitMQ) and waits until it is healthy, applies the catalog
 and identity migrations with each database's owner (`pnpm --filter catalog-service
 db:migrate`, `pnpm --filter identity-service db:migrate`), then

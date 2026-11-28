@@ -1,14 +1,16 @@
 // Runs before `pnpm dev` (FR-041, FR-042):
 // 1. creates `.env` from `.env.example` if it is missing, or appends the settings it lacks;
-// 2. fails with a clear message when a port the stack needs is taken by another process.
+// 2. adds the local key pair of access tokens to `.env` (ADR 0026, session-keys.mjs);
+// 3. fails with a clear message when a port the stack needs is taken by another process.
 //    On Windows Docker can publish a port that a native service already listens on, and
 //    connections then reach the wrong server, so the check is done here, not left to Docker.
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, copyFileSync, existsSync, readFileSync } from 'node:fs';
+import { appendFileSync, copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { connect } from 'node:net';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
+import { ensureSessionKeys } from './session-keys.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const envFile = join(root, '.env');
@@ -27,6 +29,16 @@ if (!existsSync(envFile)) {
     appendFileSync(envFile, `\n# Added from .env.example by pnpm dev\n${lines}\n`);
     console.log(`Added to .env from .env.example: ${missing.join(', ')}.`);
   }
+}
+// The key pair is made on this machine, never taken from .env.example.
+const keys = ensureSessionKeys(readFileSync(envFile, 'utf8'));
+if (keys.action !== 'kept') {
+  writeFileSync(envFile, keys.text);
+  console.log(
+    keys.action === 'created'
+      ? 'Added a local key pair for access tokens to .env.'
+      : 'The access-token keys in .env were not a pair: replaced them; sign in again.',
+  );
 }
 process.loadEnvFile(envFile);
 

@@ -23,10 +23,10 @@ Nothing is installed on the host: the new tools are npm packages with prebuilt b
   service-core chassis, Drizzle, `db:migrate`; migrations `0000_init`, `0001_app_role`,
   `0002_identity`; `schema.ts`; integration tests: schema, checks and indexes,
   `identity_app` rights (no `DELETE`, no DDL), refusal to start as the owner
-- [ ] T004 `tools/scripts/preflight.mjs`: a local Ed25519 pair into `.env` when missing;
-  `.env.example` (identity settings, `GATEWAY_JWT_PUBLIC_KEY`, `GATEWAY_TRUSTED_PROXIES`),
-  root `dev` script builds and migrates identity too; turbo / CI pick the new package up;
-  test of the preflight key step
+- [X] T004 `tools/scripts/preflight.mjs` + `session-keys.mjs`: a local Ed25519 pair into
+  `.env` when missing or not a pair; tests with `node --test` (package `dev-scripts`, run
+  by `turbo run test`); the identity settings of `.env.example` and the `dev` script came
+  with T003, `GATEWAY_TRUSTED_PROXIES` comes with T011
 
 ## Phase 3 — Accounts and sessions (FR-001…FR-005, FR-010…FR-014, US-1…US-3, R-1…R-3)
 - [ ] T005 `src/auth/passwords.ts` (argon2id, dummy hash, `needsRehash`) and
