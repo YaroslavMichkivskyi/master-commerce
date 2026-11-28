@@ -1,10 +1,11 @@
 ---
 id: TASK-7
 title: 'Identity: sign-up, sign-in, JWT, roles, addresses'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@YaroslavMichkivskyi'
 created_date: '2026-11-08T14:38:00Z'
-updated_date: '2026-11-08T15:32:00Z'
+updated_date: '2026-11-28T15:20:00Z'
 labels:
   - mvp
   - speckit-full
@@ -43,3 +44,9 @@ Spec: `specs/007-identity/`
 - [ ] #3 Docs updated (spec, ADR, README / runbook) where behaviour changed
 - [ ] #4 PR from task-<N> / bug-<N> to dev opened (docs/playbooks/close-task.md)
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+speckit-full: spec specs/007-identity/ -> clarify -> plan (ADRs: token model, auth in gateway) -> tasks + test cases -> implement by phases: identity-service (users, argon2, JWT access + refresh rotation/revocation, roles, addresses) -> gateway (JWT check, roles, admin API admin-only, sign-in rate limit) -> web (sign-up, sign-in, sign-out, profile, addresses, protected pages) -> close-task
+<!-- SECTION:PLAN:END -->
