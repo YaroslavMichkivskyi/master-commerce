@@ -42,7 +42,7 @@ Nothing is installed on the host: the new tools are npm packages with prebuilt b
 - [X] T005 `src/auth/passwords.ts` (argon2id via `crypto.argon2()`, PHC string, dummy hash, `needsRehash`) and
   `src/auth/tokens.ts` (EdDSA JWT; refresh token create / hash); unit tests: claims,
   lifetime, hash ≠ password, parameters
-- [ ] T006 sign-up, sign-in, refresh (rotation statement, 30 s grace, reuse revokes the
+- [X] T006 sign-up, sign-in, refresh (rotation statement, 30 s grace, reuse revokes the
   family), sign-out; an injected clock; OpenAPI; integration tests: US-1…US-3 bullets,
   concurrent refresh, expiry, older used token, the table holds no raw token, no
   secret in captured logs (NFR-002)
