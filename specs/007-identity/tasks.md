@@ -39,7 +39,7 @@ Nothing is installed on the host: the new tools are npm packages with prebuilt b
   closed with a note
 
 ## Phase 3 — Accounts and sessions (FR-001…FR-005, FR-010…FR-014, US-1…US-3, R-1…R-3)
-- [ ] T005 `src/auth/passwords.ts` (argon2id via `crypto.argon2()`, PHC string, dummy hash, `needsRehash`) and
+- [X] T005 `src/auth/passwords.ts` (argon2id via `crypto.argon2()`, PHC string, dummy hash, `needsRehash`) and
   `src/auth/tokens.ts` (EdDSA JWT; refresh token create / hash); unit tests: claims,
   lifetime, hash ≠ password, parameters
 - [ ] T006 sign-up, sign-in, refresh (rotation statement, 30 s grace, reuse revokes the

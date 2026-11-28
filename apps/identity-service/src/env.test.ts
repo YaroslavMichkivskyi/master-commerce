@@ -12,27 +12,38 @@ describe('ROOT_ENV_FILE', () => {
 });
 
 describe('IdentityEnv', () => {
-  const IDENTITY_DATABASE_URL = 'postgres://u:p@localhost:55432/identity';
+  const base = {
+    IDENTITY_DATABASE_URL: 'postgres://u:p@localhost:55432/identity',
+    IDENTITY_JWT_PRIVATE_KEY: process.env.IDENTITY_JWT_PRIVATE_KEY!,
+  };
 
   it('defaults the port and reads a set one', () => {
-    expect(loadEnv(IdentityEnv, undefined, { IDENTITY_DATABASE_URL }).IDENTITY_PORT).toBe(3003);
-    expect(
-      loadEnv(IdentityEnv, undefined, { IDENTITY_DATABASE_URL, IDENTITY_PORT: '4003' })
-        .IDENTITY_PORT,
-    ).toBe(4003);
+    expect(loadEnv(IdentityEnv, undefined, base).IDENTITY_PORT).toBe(3003);
+    expect(loadEnv(IdentityEnv, undefined, { ...base, IDENTITY_PORT: '4003' }).IDENTITY_PORT).toBe(
+      4003,
+    );
   });
 
   it('stops when the database URL is missing or not postgres, never showing it', () => {
-    expect(() => loadEnv(IdentityEnv, undefined, {})).toThrow('IDENTITY_DATABASE_URL');
+    const withoutUrl = { IDENTITY_JWT_PRIVATE_KEY: base.IDENTITY_JWT_PRIVATE_KEY };
+    expect(() => loadEnv(IdentityEnv, undefined, withoutUrl)).toThrow('IDENTITY_DATABASE_URL');
     expect(() =>
-      loadEnv(IdentityEnv, undefined, { IDENTITY_DATABASE_URL: 'mysql://u:secret@h/db' }),
+      loadEnv(IdentityEnv, undefined, { ...base, IDENTITY_DATABASE_URL: 'mysql://u:secret@h/db' }),
     ).toThrow(/IDENTITY_DATABASE_URL[^\n]*value hidden/);
   });
 
-  it.each(['', 'abc', '0', '70000', '3003.5'])('stops on IDENTITY_PORT=%j', (value) => {
+  it('stops when the signing key is missing or not base64, never showing it', () => {
+    const withoutKey = { IDENTITY_DATABASE_URL: base.IDENTITY_DATABASE_URL };
+    expect(() => loadEnv(IdentityEnv, undefined, withoutKey)).toThrow('IDENTITY_JWT_PRIVATE_KEY');
     expect(() =>
-      loadEnv(IdentityEnv, undefined, { IDENTITY_DATABASE_URL, IDENTITY_PORT: value }),
-    ).toThrow('IDENTITY_PORT');
+      loadEnv(IdentityEnv, undefined, { ...base, IDENTITY_JWT_PRIVATE_KEY: 'not base64!' }),
+    ).toThrow(/IDENTITY_JWT_PRIVATE_KEY[^\n]*value hidden/);
+  });
+
+  it.each(['', 'abc', '0', '70000', '3003.5'])('stops on IDENTITY_PORT=%j', (value) => {
+    expect(() => loadEnv(IdentityEnv, undefined, { ...base, IDENTITY_PORT: value })).toThrow(
+      'IDENTITY_PORT',
+    );
   });
 });
 

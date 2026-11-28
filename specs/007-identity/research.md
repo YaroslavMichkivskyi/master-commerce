@@ -9,6 +9,11 @@ Decisions behind `plan.md`. Each: what was chosen, why, what else was weighed.
   the parameters can be raised later and old hashes still verify (`needsRehash` on
   sign-in). Library `@node-rs/argon2` 2.2.2: N-API with prebuilt binaries for Windows,
   macOS and Linux (x64 / arm64, glibc and musl), no compiler on any host or image.
+- **Cost, measured** (dev container, 20 cores, 2026-11-29): one hash 24 ms; 100 sign-ins
+  at the same instant — the last done after 629 ms with libuv's default 4 threads, 434 ms
+  with 8. `crypto.argon2()` runs in the libuv pool, so the event loop keeps serving other
+  requests, and the pool caps the memory in use at threads × 19 MiB. argon2 runs only on
+  sign-up, sign-in and password change; refresh is a SHA-256, a request a signature check.
 - **Unknown e-mail:** the service verifies the password against a fixed dummy hash
   made at start-up with the same parameters, so a wrong e-mail costs the same time as a
   wrong password (FR-010).
