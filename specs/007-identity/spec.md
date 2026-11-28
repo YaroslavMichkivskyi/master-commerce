@@ -52,8 +52,11 @@ A visitor creates an account to order and to keep addresses.
 
 ### US-3 — A revoked session stays revoked
 **Acceptance**
-- Given a refresh token that was used once (and so replaced) or revoked by sign-out,
-  when it is presented again, then it is refused. *(TASK-7 AC #3)*
+- Given a refresh token revoked by sign-out, or used (and so replaced) more than 30
+  seconds ago, when it is presented again, then it is refused. *(TASK-7 AC #3)*
+- Given the token just replaced, when it is presented again within 30 seconds (a
+  second tab, an answer lost on the way), then it answers a new pair instead of
+  signing the customer out.
 - Given such a reuse, then every session that grew from the same sign-in is revoked
   too, because the token may have been stolen.
 - Given a password change, then every other session of the account is revoked.
@@ -99,8 +102,9 @@ A customer saves the addresses they deliver to, so the checkout can offer them.
   pages are unaffected; the admin API keeps checking tokens it already can verify.
 - An account page opened without a session → redirect to sign-in, then back to that
   page after signing in (only to pages of the shop itself).
-- Two refreshes of one token at the same moment (two tabs) → one wins; the other is a
-  reuse (US-3).
+- Two refreshes of one token at the same moment (two tabs) → both get a new pair
+  within the 30-second grace (FR-012); the same token presented after it → a reuse
+  (US-3).
 
 ---
 
@@ -112,7 +116,7 @@ A customer saves the addresses they deliver to, so the checkout can offer them.
   and stored trimmed and lower-cased.
 - **FR-002** Passwords MUST be stored only as a slow, salted, memory-hard hash; never in
   logs, answers or events.
-- **FR-003** A password MUST be 8 to 30 characters long and must not equal the
+- **FR-003** A password MUST be 8 to 128 characters long and must not equal the
   e-mail; no other composition rules.
 - **FR-004** A signed-in user MUST be able to read their profile (name, e-mail, role,
   when the account was created), change their name, and change their password by
@@ -129,8 +133,10 @@ A customer saves the addresses they deliver to, so the checkout can offer them.
   gateway without calling identity, and live 15 minutes.
 - **FR-012** A refresh token MUST be usable once: using it answers a new access token
   and a new refresh token and retires the old one. It lives 30 days from its own issue.
-  Presenting a retired or revoked refresh token MUST be refused and MUST revoke every
-  token of the same sign-in.
+  For 30 seconds after its use, the most recently retired token of a sign-in MAY be
+  used again and answers another new pair (two tabs, a lost answer). Presenting any
+  other retired token, or a revoked one, MUST be refused and MUST revoke every token of
+  the same sign-in.
 - **FR-013** Sign-out MUST revoke the session's refresh token; a password change MUST
   revoke all other sessions of the account.
 - **FR-014** Refresh tokens MUST be stored only as hashes; a leaked database alone does
@@ -158,6 +164,9 @@ A customer saves the addresses they deliver to, so the checkout can offer them.
   attempts for one e-mail from one client address within 15 minutes, and after 50
   attempts of any kind from one client address within 15 minutes. Counters are per
   gateway instance (shared counters — TASK-25).
+- **FR-023** The catalog admin API MUST record the signed-in admin as `created_by`,
+  `updated_by` and `deleted_by` of what they change (ADR 0022 §4), from the user the
+  gateway passes on.
 
 ### Web
 - **FR-030** The web app MUST have pages for sign-up (`/sign-up`), sign-in
@@ -222,9 +231,14 @@ A customer saves the addresses they deliver to, so the checkout can offer them.
   JavaScript (FR-031, FR-030).
 - Q: Password reset in this task? → A: no — it needs e-mail delivery; TASK-17
   (Out of Scope).
-- Q: Password rules? → A: 8 to 30 characters, not equal to the e-mail, no composition
+- Q: Password rules? → A: 8 to 128 characters, not equal to the e-mail, no composition
   rules (FR-003).
 - Q: Addresses? → A: EU member states only, at most 10 per account (FR-015).
+- Q: A just-used refresh token presented again (two tabs)? → A: as the large identity
+  providers do — a 30-second grace for the most recently retired token only (Okta's
+  default grace, WorkOS's replay window; Auth0 allows only the latest retired token);
+  anything else is a reuse (FR-012).
+- Q: Fill the catalog's `*_by` audit columns now? → A: yes, in this task (FR-023).
 
 ---
 
