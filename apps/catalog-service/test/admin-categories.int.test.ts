@@ -207,7 +207,7 @@ describe('admin: categories', () => {
           .id,
       );
       await patch(laptops, { slug: 'notebooks' }).expect(200);
-      await migrateDatabase(database.ownerUrl, APP_PASSWORD); // what every `pnpm dev` runs
+      await migrateDatabase(database.ownerUrl, APP_PASSWORD); // what every `docker compose up` runs
       const { rows } = await owner.query<{ n: number }>(
         "select count(*)::int as n from category where name = 'Laptops'",
       );

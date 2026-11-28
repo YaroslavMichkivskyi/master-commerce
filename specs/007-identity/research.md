@@ -165,16 +165,19 @@ on the host, so no native binary is ever built for Windows or macOS.
   A test checks that every workspace package has its volume, so a new package cannot
   silently mix host and container modules.
 - **`docker-compose.yml`** keeps the infrastructure and adds: `setup` (install, `.env`
-  and the local session keys, the port check), `migrate` (builds catalog and identity,
-  runs both `db:migrate`), the apps `catalog-service`, `identity-service`,
-  `api-gateway`, `web` (`pnpm --filter <app> dev`, published on `127.0.0.1` only), and
+  and the local session keys, the port check), `apps` (builds catalog and identity,
+  runs both `db:migrate`, then `turbo run dev`: the four apps with the shared packages'
+  watchers in one container, as on the host before; published on `127.0.0.1` only), and
   `tools` (profile `tools`) for every command: `docker compose run --rm tools pnpm test`.
   Compose sets the in-network URLs (`postgres-catalog:5432`, `http://catalog-service:3002`,
   …); `.env` keeps ports, passwords and keys.
 - **Hot reload** by polling: bind mounts from a Windows or macOS host deliver no file
-  events into the Linux container, so `CHOKIDAR_USEPOLLING`, `WATCHPACK_POLLING` (Next)
-  and `TSC_WATCHFILE` / `TSC_WATCHDIRECTORY` (Nest) are set; `node_modules`, `dist` and
-  `.next` are not polled. Measured against the 3 s goal of TASK-40.
+  events into the Linux container. TypeScript's watch (Nest, the shared packages) polls
+  by `watchOptions` in `tsconfig.base.json` (TS 6 ignores the `TSC_WATCHFILE` variables);
+  Next's dev server runs on webpack with `WATCHPACK_POLLING=500`, because Turbopack does
+  not poll (`watchOptions.pollIntervalMs` had no effect); turbo must pass the variable
+  through. Nest's restart needs `ps` (procps) in the image. Measured on Windows: a page
+  edit in 2.1–2.4 s, a service restart in about 2.5 s.
 - **Files the tools write come back to the host** (lockfile, migrations, reference
   screenshots, `prettier --write`): that is why the source is bind-mounted rather than
   synced into an image (`docker compose watch`).

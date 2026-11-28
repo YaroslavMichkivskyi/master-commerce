@@ -1,6 +1,6 @@
 # 0018. Local stack: infrastructure in Docker Compose, apps on the host
 
-- Status: accepted
+- Status: superseded by [0028](0028-dev-stack-in-docker.md)
 - Date: 2026-11-12
 - Deciders: project owner
 

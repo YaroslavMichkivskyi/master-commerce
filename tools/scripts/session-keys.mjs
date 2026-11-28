@@ -1,6 +1,7 @@
 // The local key pair that signs and checks access tokens (ADR 0026). identity-service
 // signs with the private key, api-gateway checks with the public key. No key is
-// committed: `pnpm dev` (preflight.mjs) writes a pair made on this machine into `.env`.
+// committed: `docker compose up` (preflight.mjs in `setup`) writes a pair made on this
+// machine into `.env`.
 // Both values are base64 DER on one line (PKCS#8 / SPKI), so `.env` needs no multi-line
 // values.
 import { createPrivateKey, createPublicKey, generateKeyPairSync } from 'node:crypto';
@@ -58,7 +59,7 @@ export function ensureSessionKeys(text, makePair = newKeyPair) {
   const pair = makePair();
   const base = withoutSettings(text, [PRIVATE_KEY, PUBLIC_KEY]).replace(/\n*$/, '\n');
   const block =
-    '\n# Local key pair for access tokens (ADR 0026), made by pnpm dev; never commit it\n' +
+    '\n# Local key pair for access tokens (ADR 0026), made by docker compose up; never commit it\n' +
     `${PRIVATE_KEY}=${pair[PRIVATE_KEY]}\n${PUBLIC_KEY}=${pair[PUBLIC_KEY]}\n`;
   return { text: base + block, action };
 }

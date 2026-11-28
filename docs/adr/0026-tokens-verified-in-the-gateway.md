@@ -31,7 +31,7 @@ the task.
   `aud: master-commerce`, `sub` = user id, `role`, 15 minutes, a `kid`. Only
   identity-service holds the private key (`IDENTITY_JWT_PRIVATE_KEY`); the gateway holds
   the public key (`GATEWAY_JWT_PUBLIC_KEY`) and verifies locally. No key is committed;
-  `pnpm dev` generates a local pair into `.env`.
+  `docker compose up` (its `setup` service) generates a local pair into `.env`.
 - **Refresh token:** 32 random bytes, stored only as SHA-256, 30 days, usable once. One
   sign-in is one *family*; using a token retires it and issues the next. The latest
   retired token of a family may be used again for 30 seconds (two tabs, a lost answer),

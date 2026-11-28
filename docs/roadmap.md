@@ -92,7 +92,7 @@ MinIO and Mailpit.
 | 0015 | Backlog-only changes committed directly on `dev` as `Update #N` (superseded by 0017) |
 | 0016 | Shared contracts in a top-level `shared/` folder |
 | 0017 | Commit, merge and review conventions: per-commit review, Conventional Commits, merge commits |
-| 0018 | Local stack: infrastructure in Docker Compose, apps on the host |
+| 0018 | Local stack: infrastructure in Docker Compose, apps on the host (superseded by 0028) |
 | 0019 | Test tooling: Vitest everywhere, Testcontainers for integration tests |
 | 0020 | Service core: one library for config, logs, health, metrics, errors, OpenAPI and shutdown |
 | 0021 | The gateway declares each service endpoint it exposes and forwards it |
@@ -102,3 +102,4 @@ MinIO and Mailpit.
 | 0025 | Rendering strategy: product pages by ISR, lists per request with a data cache |
 | 0026 | Sessions: Ed25519 access tokens verified in the gateway, rotating refresh tokens, the user passed to services |
 | 0027 | The web session lives in httpOnly cookies set by the Next.js server; forms are server actions |
+| 0028 | The whole development stack runs in Docker; the host needs Docker only |

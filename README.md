@@ -12,25 +12,24 @@ for my research continues in separate branches.
 
 ## Getting started
 
-Needs Node.js 24 LTS (22.12+ works), Docker (Desktop on Windows / macOS, Engine +
-Compose v2 on Linux) and Git. Works the same on Windows, macOS and Linux.
+Needs Docker only (Desktop on Windows / macOS, Engine + Compose v2 on Linux) and Git —
+no Node.js or pnpm on the host. Works the same on Windows, macOS and Linux
+(ADR [0028](docs/adr/0028-dev-stack-in-docker.md)).
 
 ```
-corepack enable        # once per machine: the pnpm version comes from package.json
-pnpm install
-pnpm dev
+docker compose up -d --wait
 ```
 
-`pnpm dev` creates `.env` from `.env.example` if it is missing (or adds the settings an
+The first start builds the development image, installs the packages for Linux into
+volumes and takes a few minutes; later starts take seconds. It runs, in order:
+`setup` — creates `.env` from `.env.example` if it is missing (or adds the settings an
 older `.env` lacks), adds a local key pair for access tokens to it (ADR
-[0026](docs/adr/0026-tokens-verified-in-the-gateway.md); never committed), checks that the ports are free, starts the infrastructure in Docker
-Compose (3 × PostgreSQL, RabbitMQ) and waits until it is healthy, applies the catalog
-and identity migrations with each database's owner (`pnpm --filter catalog-service
-db:migrate`, `pnpm --filter identity-service db:migrate`), then
-runs the apps on the host with hot reload
-(ADR [0018](docs/adr/0018-local-stack-infra-in-compose-apps-on-host.md)). The services
-themselves connect as `catalog_app` / `identity_app`, roles that can't change the schema
-or delete rows:
+[0026](docs/adr/0026-tokens-verified-in-the-gateway.md); never committed), checks that
+the host ports are free, and installs the packages; the infrastructure (3 × PostgreSQL,
+RabbitMQ); then `apps` — the catalog and identity migrations with each database's owner,
+and every app with hot reload (an edit shows within about 2–3 s, also on Windows). The
+services themselves connect as `catalog_app` / `identity_app`, roles that can't change
+the schema or delete rows:
 
 | App | URL |
 |---|---|
@@ -76,29 +75,47 @@ are in [`docs/web-guidelines.md`](docs/web-guidelines.md).
 
 To fill the catalog with a realistic hardware catalog — about 20 categories with their
 attributes, about 50 brands, products with specs, prices and stock — run
-`pnpm datagen --scale 100k` (also `1k`, `1m` or any number). The same `--seed` always
+`docker compose run --rm tools pnpm datagen --scale 100k` (also `1k`, `1m` or any
+number). The same `--seed` always
 gives the same catalog; the summary prints its hash. It loads as the database owner and
 refuses a catalog that already has brands or products unless `--reset` is given, which
 replaces the whole catalog. `--out <dir>` also writes the tables as CSV, `--no-load`
 leaves the database alone; `pnpm datagen --help` lists every option
 ([`specs/005-datagen/quickstart.md`](specs/005-datagen/quickstart.md)).
 
-Ports and connection strings are in `.env`. If a port is taken, `pnpm dev` names it;
-change it in `.env`. Logs are JSON lines; set `LOG_PRETTY=true` in `.env` for readable
-ones. Each request's `X-Request-Id` is in every line it causes, in every service.
+Ports and passwords are in `.env`. If a port is taken on the host, `docker compose up`
+names it; change it in `.env`. Logs: `docker compose logs -f apps`; they are JSON lines,
+set `LOG_PRETTY=true` in `.env` for readable ones. Each request's `X-Request-Id` is in
+every line it causes, in every service.
 
-| Command | What |
+**Editor (optional).** An editor on the host finds the packages' types only in a
+`node_modules` of its own: with Node.js 24 and pnpm on the host, `pnpm install` gives it
+one. Nothing runs from it — the containers never see it (their `node_modules` are
+volumes) — so it is only for IntelliSense, ESLint and Prettier in the editor; every
+command still runs in `tools`.
+
+Every other command runs in the `tools` container — the same image, the repo mounted,
+so what a command writes (the lockfile, migrations, screenshots, formatting) lands in
+the working tree: `docker compose run --rm tools <command>`, for example
+
+| Command (after `docker compose run --rm tools`) | What |
 |---|---|
-| `pnpm stop` | stop the containers, keep the data |
-| `pnpm reset` | stop the containers and delete their data |
 | `pnpm datagen --scale 100k [--reset]` | fill the catalog with generated products |
 | `pnpm lint`, `pnpm typecheck` | ESLint (type-checked) and TypeScript |
 | `pnpm test` | unit tests |
+| `pnpm test:integration` | integration tests on a throwaway PostgreSQL, started through the host's Docker (ADR [0019](docs/adr/0019-test-tooling-vitest-testcontainers.md)) |
 | `pnpm --filter catalog-service test:nfr` | storefront speed on 100 000 generated products (on demand, a few minutes; P95 per NFR) |
-| `pnpm test:integration` | integration tests on a throwaway PostgreSQL (needs Docker; ADR [0019](docs/adr/0019-test-tooling-vitest-testcontainers.md)) |
-| `pnpm --filter web test:visual [--update]` | storefront screenshots, accessibility (axe) and budgets, all in Docker; `--update` rewrites the reference screenshots ([`docs/web-guidelines.md`](docs/web-guidelines.md)) |
 | `pnpm format` / `pnpm format:check` | Prettier |
 | `pnpm --filter <app> <script>` | one app only, e.g. `pnpm --filter catalog-service test` |
+| `pnpm add <package> --filter <app>` | a dependency (then `docker compose restart apps`) |
+| `bash` | a shell in the container |
+
+| Command (on the host) | What |
+|---|---|
+| `docker compose down` | stop the stack, keep the data |
+| `docker compose down -v` | stop it and delete its data and the installed packages |
+| `docker compose restart apps` | restart the apps (after a dependency or `.env` change) |
+| `docker compose -f apps/web/e2e/compose.yaml run --rm --build tests [--update-snapshots]`, then `docker compose -f apps/web/e2e/compose.yaml down -v` | storefront screenshots, accessibility (axe) and budgets in their own stack; `--update-snapshots` rewrites the reference screenshots ([`docs/web-guidelines.md`](docs/web-guidelines.md)); on Linux add `--user "$(id -u):$(id -g)"` after `run` so the files written stay yours |
 
 CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the same checks on
 every PR and push to `dev` / `main`; PRs that touch the apps, shared packages, the data

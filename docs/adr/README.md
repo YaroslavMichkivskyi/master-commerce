@@ -21,7 +21,7 @@ Decisions that outlive a single feature. Format: MADR (`template.md`); how and w
 | [0015](0015-backlog-update-commits-on-dev.md) | Backlog-only changes are committed directly on dev as `Update #N` | superseded by 0017 |
 | [0016](0016-shared-contracts-folder.md) | Shared contracts in a top-level `shared/` folder | accepted |
 | [0017](0017-commit-merge-and-review-conventions.md) | Commit, merge and review conventions: per-commit review, Conventional Commits, merge commits | accepted |
-| [0018](0018-local-stack-infra-in-compose-apps-on-host.md) | Local stack: infrastructure in Docker Compose, apps on the host | accepted |
+| [0018](0018-local-stack-infra-in-compose-apps-on-host.md) | Local stack: infrastructure in Docker Compose, apps on the host | superseded by 0028 |
 | [0019](0019-test-tooling-vitest-testcontainers.md) | Test tooling: Vitest everywhere, Testcontainers for integration tests | accepted |
 | [0020](0020-service-core.md) | Service core: one library gives every service its config, logs, health, metrics, errors, OpenAPI and shutdown | accepted |
 | [0021](0021-gateway-forwards-service-apis.md) | The gateway declares each service endpoint it exposes and forwards it, passing the service's answers through | accepted |
@@ -31,3 +31,4 @@ Decisions that outlive a single feature. Format: MADR (`template.md`); how and w
 | [0025](0025-rendering-strategy.md) | Rendering strategy: product pages by ISR, lists per request with a data cache | accepted |
 | [0026](0026-tokens-verified-in-the-gateway.md) | Sessions: Ed25519 access tokens verified in the gateway, rotating refresh tokens, the user passed to services | proposed |
 | [0027](0027-web-session-in-httponly-cookies.md) | The web session lives in httpOnly cookies set by the Next.js server; forms are server actions | proposed |
+| [0028](0028-dev-stack-in-docker.md) | The whole development stack runs in Docker; the host needs Docker only | proposed |

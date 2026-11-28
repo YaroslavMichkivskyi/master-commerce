@@ -47,7 +47,7 @@ read by every agent runtime.
 - **Web changes keep `docs/web-guidelines.md`**: how pages are rendered and cached (no
   streaming), the budgets, SEO, accessibility, tokens only (no raw values in class
   names), everything working without JavaScript; a visible change updates the reference
-  screenshots (`pnpm --filter web test:visual --update`) in the same PR.
+  screenshots (`docker compose -f apps/web/e2e/compose.yaml run --rm --build tests --update-snapshots`, README) in the same PR.
 - Features are specified with spec-kit (`docs/playbooks/speckit-run.md`); decisions
   that outlive a task go to `docs/adr/` (`docs/playbooks/write-adr.md`).
 - **A technology, framework, library or tool applied for the first time** (or used in

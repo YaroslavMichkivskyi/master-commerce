@@ -109,12 +109,12 @@ mounts.
 
 | What | Where | Run |
 |---|---|---|
-| Unit and render tests (Vitest, server rendering) | `apps/web/**/*.test.ts(x)` | `pnpm --filter web test` |
-| Visual (screenshots at phone 390, tablet 768, desktop 1280; dark for home, category, product), axe, no-JS, budgets | `apps/web/e2e/` | `pnpm --filter web test:visual` (Docker only); CI `web-visual.yml` on PRs that touch the apps, shared packages, the data generator or dependencies |
+| Unit and render tests (Vitest, server rendering) | `apps/web/**/*.test.ts(x)` | `docker compose run --rm tools pnpm --filter web test` |
+| Visual (screenshots at phone 390, tablet 768, desktop 1280; dark for home, category, product), axe, no-JS, budgets | `apps/web/e2e/` | `docker compose -f apps/web/e2e/compose.yaml run --rm --build tests` (README); CI `web-visual.yml` on PRs that touch the apps, shared packages, the data generator or dependencies |
 
 The visual tests run wholly in Docker (`apps/web/e2e/compose.yaml`): their own Postgres,
 the generated catalog plus edge cases (`e2e/seed.mjs`), the services, the shop, and
 Chromium in the official Playwright image, so screenshots are the same on every machine.
-A deliberate visual change: `pnpm --filter web test:visual --update`, review the changed
+A deliberate visual change: the same command with `--update-snapshots`, review the changed
 PNGs in the diff, commit them with the change. Cases and their numbers:
 `specs/036-web-design/test-cases.md`.

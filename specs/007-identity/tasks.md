@@ -29,11 +29,11 @@ Nothing is installed on the host: the new tools are npm packages with prebuilt b
   with T003, `GATEWAY_TRUSTED_PROXIES` comes with T011
 
 ## Phase 2b — The dev stack in Docker (FR-050…FR-053, R-9; TASK-40)
-- [ ] T020 `tools/docker/dev.Dockerfile`; Compose `setup`, `migrate`, the four apps,
-  `tools`; in-network URLs; polling; `node_modules` volumes + the test that every
+- [X] T020 `tools/docker/dev.Dockerfile`; Compose `setup`, `apps` (the migrations, then
+  the four apps as `turbo run dev`, one container), `tools`; in-network URLs; polling; `node_modules` volumes + the test that every
   workspace package has one; preflight (env, keys, ports) in `setup`; root scripts
   `dev` / `stop` / `reset` and `apps/web/scripts/visual.mjs` removed; CI unchanged
-- [ ] T021 ADR 0028 (supersedes 0018), README (every command through Docker),
+- [X] T021 ADR 0028 (supersedes 0018), README (every command through Docker),
   `docs/technologies.md`, `docs/web-guidelines.md` and `AGENTS.md` (the visual-test
   command); fresh clone on Windows: `docker compose up`, the 3 s reload measured; TASK-40
   closed with a note

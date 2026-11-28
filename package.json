@@ -8,9 +8,6 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "dev": "node tools/scripts/preflight.mjs && docker compose up -d --wait && turbo run build --filter=catalog-service --filter=identity-service && pnpm --filter catalog-service db:migrate && pnpm --filter identity-service db:migrate && turbo run dev",
-    "stop": "docker compose down",
-    "reset": "docker compose down -v",
     "datagen": "pnpm --silent --filter datagen build && node tools/datagen/dist/main.js",
     "build": "turbo run build",
     "lint": "turbo run lint",

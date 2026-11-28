@@ -3,7 +3,8 @@
 # the shop (a production build), a second shop on a dead gateway (TC-16), and the tests.
 # No port is published and no volume kept: nothing on the host is used or left behind,
 # except e2e/ itself, mounted so reference screenshots (`--update`) and reports come back.
-# Started by apps/web/scripts/visual.mjs; the credentials are local, throw-away test values.
+# Started with `docker compose -f apps/web/e2e/compose.yaml run --rm --build tests` (README);
+# the credentials are local, throw-away test values.
 name: master-commerce-visual
 
 x-app: &app
@@ -133,8 +134,8 @@ services:
     working_dir: /repo/apps/web
     entrypoint: ['node', 'node_modules/@playwright/test/cli.js', 'test']
     command: []
-    # Runs as root; on a Linux host scripts/visual.mjs gives e2e/ back to the caller after
-    # the run (what root wrote there would otherwise need sudo to remove).
+    # Runs as root; on a Linux host pass `--user "$(id -u):$(id -g)"` to `run`, or what it
+    # writes into e2e/ would need sudo to remove (Docker Desktop maps owners itself).
     environment:
       CI: ${CI:-}
       VISUAL_SHOP_URL: http://web:3000

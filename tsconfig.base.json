@@ -13,5 +13,10 @@
     "emitDecoratorMetadata": true,
     "useDefineForClassFields": false,
     "sourceMap": true
+  },
+  "watchOptions": {
+    "watchFile": "dynamicPriorityPolling",
+    "watchDirectory": "dynamicPriorityPolling",
+    "excludeDirectories": ["**/node_modules", "**/dist", "**/.next"]
   }
 }
