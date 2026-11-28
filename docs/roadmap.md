@@ -96,7 +96,9 @@ MinIO and Mailpit.
 | 0019 | Test tooling: Vitest everywhere, Testcontainers for integration tests |
 | 0020 | Service core: one library for config, logs, health, metrics, errors, OpenAPI and shutdown |
 | 0021 | The gateway declares each service endpoint it exposes and forwards it |
-| 0022 | Service database conventions: UUIDv7, money in cents, soft delete, versions, cursor paging, least-privilege roles (amended by 0023) |
+| 0022 | Service database conventions: UUIDv7, money in cents, soft delete, versions, cursor paging, least-privilege roles (amended by 0023, 0026) |
 | 0023 | Derived data a database computes from its own rows is kept by triggers |
 | 0024 | Styling: Tailwind CSS v4 with our own components and design tokens |
 | 0025 | Rendering strategy: product pages by ISR, lists per request with a data cache |
+| 0026 | Sessions: Ed25519 access tokens verified in the gateway, rotating refresh tokens, the user passed to services |
+| 0027 | The web session lives in httpOnly cookies set by the Next.js server; forms are server actions |
