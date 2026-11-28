@@ -23,8 +23,8 @@ schema: [data-model.md](data-model.md); endpoints and pages:
 
 **Language/Version**: TypeScript 6.0.3 (strict) on Node.js 24 LTS — as before
 
-**Primary Dependencies**: new — `jose` 6.2.18 (identity, gateway), `@node-rs/argon2`
-2.2.2 (identity, datagen). As before: NestJS 12.4, Drizzle 0.45.4 + `pg` 8.23.1,
+**Primary Dependencies**: new — `jose` 6.2.18 (identity, gateway); argon2id from
+Node 24's `crypto.argon2()` (research R-9), no native package. As before: NestJS 12.4, Drizzle 0.45.4 + `pg` 8.23.1,
 service-core; Next.js 16.4.5 + React 19.3.1.
 
 **Storage**: the identity database (already in Compose since TASK-2): `app_user`,
@@ -86,6 +86,7 @@ admin endpoints, 5 web pages and a sign-out action
 | FR-032 | `proxy.ts` matcher `/account/:path*`, `dynamic` pages, `noindex`, `robots.txt` | web: redirect with `next`; `next=//evil` ignored; robots disallow |
 | FR-033 | header's static "Account" link; no `cookies()` outside account code | web rendering test: catalog pages render with no request store; visual screenshots updated |
 | FR-034 | server actions' same-origin check + `SameSite=Lax` (R-6) | web e2e: an action posted with a foreign `Origin` is refused |
+| FR-050…FR-053 | dev image, Compose services `setup`, `migrate`, apps, `tools`; polling; bind-mounted source with `node_modules` in volumes (R-9) | a fresh clone: `docker compose up -d --wait` → shop on 3000; an edit under `apps/*` seen within 3 s (measured on Windows); every README command run in `tools`; the volume test; ADR 0028 |
 | NFR-001 | argon2 parameters (R-1), local verification (R-2) | `test:nfr`: sign-in P95, guard overhead |
 | NFR-002 | redaction, problem filter answers no internals | int: captured logs and error bodies |
 | US-1…US-6 | the FRs above | each US's acceptance bullets are test cases in `test-cases.md` |
@@ -123,6 +124,7 @@ docs/adr/0026-…, 0027-…
   tokens with reuse detection, trusted user headers to the services.
 - ADR 0027 — the web session: httpOnly cookies, server actions, renewal in `proxy.ts`,
   catalog pages never read it.
+- ADR 0028 — the dev stack in Docker (supersedes ADR 0018); `TASK-40` closed by this task.
 - ADR index, `docs/roadmap.md` ADR list; ADR 0022 §4 (the `*_by` columns are filled
   from TASK-7 on, FR-023).
 - `docs/technologies.md`: the planned "JWT, argon2" row → `jose` and `@node-rs/argon2`,
@@ -142,5 +144,5 @@ docs/adr/0026-…, 0027-…
 - Refresh reuse: a 30-second grace for the latest used token, as the large identity
   providers do (R-3).
 - The catalog's `*_by` audit columns are filled in this task (FR-023).
-- Nothing new is installed on the host: new tools come as npm packages or Docker
-  images (here only npm packages with prebuilt binaries are needed).
+- Nothing but Docker on the host: the whole dev stack runs in containers (R-9); no
+  native package for passwords.

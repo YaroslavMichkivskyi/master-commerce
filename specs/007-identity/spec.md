@@ -185,6 +185,17 @@ A customer saves the addresses they deliver to, so the checkout can offer them.
 - **FR-034** Every form that changes state MUST be protected against cross-site
   request forgery.
 
+### Development stack (owner, 2026-11-28; TASK-40 done here)
+- **FR-050** `docker compose up` MUST start the infrastructure and every app (web,
+  api-gateway, catalog-service, identity-service) with the migrations applied; the shop
+  answers on `localhost:3000`. Nothing but Docker is needed on the host.
+- **FR-051** A change to a file under `apps/*`, `packages/*` or `shared/*` MUST show in
+  the running app without a restart, within 3 seconds on Windows.
+- **FR-052** Install, build, lint, typecheck, unit, integration and visual tests MUST run
+  in containers by commands listed in the README.
+- **FR-053** Files the tools write (lockfile, migrations, screenshots, formatting) MUST
+  land in the working tree on the host.
+
 ### Non-functional
 - **NFR-001** Sign-in answers within 500 ms at the 95th percentile on the local stack
   (the password hash dominates it); verifying a token adds under 5 ms to a gateway
@@ -239,6 +250,9 @@ A customer saves the addresses they deliver to, so the checkout can offer them.
   default grace, WorkOS's replay window; Auth0 allows only the latest retired token);
   anything else is a reuse (FR-012).
 - Q: Fill the catalog's `*_by` audit columns now? → A: yes, in this task (FR-023).
+- Q: Install tools on the host, or containers? → A: nothing beyond Docker on the host;
+  the whole dev stack moves into Docker in this task, TASK-40 is closed by it
+  (FR-050…FR-053); passwords use Node's own argon2, no native package.
 
 ---
 

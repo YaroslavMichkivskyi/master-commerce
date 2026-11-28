@@ -152,3 +152,45 @@ Decisions behind `plan.md`. Each: what was chosen, why, what else was weighed.
   (rendering test). A Playwright journey sign-up → profile → address → sign-out, with and
   without JavaScript, in the existing Docker run.
 - NFR-001: an on-demand test (`test:nfr`) of sign-in P95 and the guard's added time.
+
+## R-9 The whole dev stack in Docker (owner, 2026-11-28; replaces ADR 0018 by ADR 0028)
+
+The owner asked for it inside this task (TASK-40 is closed by it): nothing beyond Docker
+on the host, so no native binary is ever built for Windows or macOS.
+
+- **One dev image** `tools/docker/dev.Dockerfile`: `node:24.22.3-bookworm-slim` + pnpm
+  10.15.0. No source baked in: the repo is bind-mounted at `/repo`; `node_modules` of
+  the root and of every workspace package live in named volumes, built for Linux by a
+  one-shot `setup` service (`pnpm install --frozen-lockfile`, the pnpm store in a volume).
+  A test checks that every workspace package has its volume, so a new package cannot
+  silently mix host and container modules.
+- **`docker-compose.yml`** keeps the infrastructure and adds: `setup` (install, `.env`
+  and the local session keys, the port check), `migrate` (builds catalog and identity,
+  runs both `db:migrate`), the apps `catalog-service`, `identity-service`,
+  `api-gateway`, `web` (`pnpm --filter <app> dev`, published on `127.0.0.1` only), and
+  `tools` (profile `tools`) for every command: `docker compose run --rm tools pnpm test`.
+  Compose sets the in-network URLs (`postgres-catalog:5432`, `http://catalog-service:3002`,
+  …); `.env` keeps ports, passwords and keys.
+- **Hot reload** by polling: bind mounts from a Windows or macOS host deliver no file
+  events into the Linux container, so `CHOKIDAR_USEPOLLING`, `WATCHPACK_POLLING` (Next)
+  and `TSC_WATCHFILE` / `TSC_WATCHDIRECTORY` (Nest) are set; `node_modules`, `dist` and
+  `.next` are not polled. Measured against the 3 s goal of TASK-40.
+- **Files the tools write come back to the host** (lockfile, migrations, reference
+  screenshots, `prettier --write`): that is why the source is bind-mounted rather than
+  synced into an image (`docker compose watch`).
+- **Integration tests** (Testcontainers) run in `tools` with the host's Docker socket
+  mounted and `TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal` (on Linux an
+  `extra_hosts` entry `host-gateway` gives the name).
+- **The port check** of `preflight.mjs` runs in `setup` against `host.docker.internal`,
+  skipping ports this Compose project already publishes (asked over the Docker socket).
+- **Visual tests** keep their own image and stack (`apps/web/e2e/compose.yaml`) and are
+  started with `docker compose` from the host, as CI already does; `scripts/visual.mjs`
+  (Node on the host) goes.
+- **Passwords** (amends R-1): `crypto.argon2()` of Node 24 (in Node since 24.7, marked
+  experimental) instead of `@node-rs/argon2`: the same argon2id and parameters, no
+  dependency and no binary. The PHC string (`$argon2id$v=19$m=…,t=…,p=…$salt$hash`) is
+  written and parsed by our own 40 lines, verified with `timingSafeEqual`.
+- CI keeps running on the GitHub runner (Node 24 from `.nvmrc`, Docker there).
+- **Weighed:** apps on the host (ADR 0018: what the owner no longer wants); `docker
+  compose watch` (files written in the container never reach the host); a dev container
+  per app with its own image (an image rebuild for every dependency change).
