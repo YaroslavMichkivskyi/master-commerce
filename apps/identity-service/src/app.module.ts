@@ -1,0 +1,21 @@
+import { Module } from '@nestjs/common';
+import { ServiceCoreModule } from '@master-commerce/service-core';
+import { DatabaseModule } from './db/database.module.js';
+import { DatabaseReadiness } from './db/database.readiness.js';
+import { IdentityEnv, ROOT_ENV_FILE } from './env.js';
+
+@Module({
+  imports: [
+    ServiceCoreModule.forRoot({
+      service: 'identity-service',
+      version: '0.1.0',
+      description: 'Internal API of accounts and sessions (ADR 0014)',
+      env: IdentityEnv,
+      portVariable: 'IDENTITY_PORT',
+      envFile: ROOT_ENV_FILE,
+      readiness: [DatabaseReadiness],
+    }),
+    DatabaseModule,
+  ],
+})
+export class AppModule {}

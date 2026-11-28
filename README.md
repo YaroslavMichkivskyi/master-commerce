@@ -24,17 +24,19 @@ pnpm dev
 `pnpm dev` creates `.env` from `.env.example` if it is missing (or adds the settings an
 older `.env` lacks), checks that the ports are free, starts the infrastructure in Docker
 Compose (3 × PostgreSQL, RabbitMQ) and waits until it is healthy, applies the catalog
-migrations with the database owner (`pnpm --filter catalog-service db:migrate`), then
+and identity migrations with each database's owner (`pnpm --filter catalog-service
+db:migrate`, `pnpm --filter identity-service db:migrate`), then
 runs the apps on the host with hot reload
-(ADR [0018](docs/adr/0018-local-stack-infra-in-compose-apps-on-host.md)). The catalog
-service itself connects as `catalog_app`, a role that can't change the schema or delete
-rows:
+(ADR [0018](docs/adr/0018-local-stack-infra-in-compose-apps-on-host.md)). The services
+themselves connect as `catalog_app` / `identity_app`, roles that can't change the schema
+or delete rows:
 
 | App | URL |
 |---|---|
 | web (storefront) | http://localhost:3000 |
 | api-gateway | http://localhost:3001 |
 | catalog-service | http://localhost:3002 |
+| identity-service | http://localhost:3003 |
 
 Every backend service also answers on the same paths
 (ADR [0020](docs/adr/0020-service-core.md)):

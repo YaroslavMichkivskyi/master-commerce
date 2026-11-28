@@ -13,12 +13,13 @@ Nothing is installed on the host: the new tools are npm packages with prebuilt b
   ADR 0022 §4 (`*_by` filled from TASK-7, FR-023)
 - [ ] T002 [P] `shared/dto/src/identity/`: sign-up, sign-in, refresh, sign-out,
   session, profile, password, address DTOs with validation (FR-003, FR-015) and OpenAPI;
-  unit tests of the rules (password 7 / 8 / 128 / 129, = e-mail; phone, country,
-  postal code)
+  unit tests of the rules in identity-service (password 7 / 8 / 128 / 129, = e-mail;
+  phone, country, postal code) — `shared/` is tested by the apps that use it
+  (`shared/README.md`), so T002 is done after T003
 
 ## Phase 2 — identity-service skeleton (R-7, data-model)
-- [ ] T003 `apps/identity-service`: package (`jose`, `@node-rs/argon2` pinned), env
-  (`IDENTITY_PORT` 3003, database URLs, `IDENTITY_JWT_PRIVATE_KEY` as a secret), the
+- [X] T003 `apps/identity-service`: package (`jose`, `@node-rs/argon2` come with T005, where first used), env
+  (`IDENTITY_PORT` 3003, database URLs; `IDENTITY_JWT_PRIVATE_KEY` with T005), the
   service-core chassis, Drizzle, `db:migrate`; migrations `0000_init`, `0001_app_role`,
   `0002_identity`; `schema.ts`; integration tests: schema, checks and indexes,
   `identity_app` rights (no `DELETE`, no DDL), refusal to start as the owner
