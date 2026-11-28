@@ -11,7 +11,7 @@ Nothing is installed on the host: the new tools are npm packages with prebuilt b
   a 30 s grace and reuse detection, trusted user headers), ADR 0027 (web session in
   httpOnly cookies, server actions, renewal in `proxy.ts`); ADR index, roadmap ADR list;
   ADR 0022 §4 (`*_by` filled from TASK-7, FR-023)
-- [ ] T002 [P] `shared/dto/src/identity/`: sign-up, sign-in, refresh, sign-out,
+- [X] T002 [P] `shared/dto/src/identity/`: sign-up, sign-in, refresh, sign-out,
   session, profile, password, address DTOs with validation (FR-003, FR-015) and OpenAPI;
   unit tests of the rules in identity-service (password 7 / 8 / 128 / 129, = e-mail;
   phone, country, postal code) — `shared/` is tested by the apps that use it

@@ -1,3 +1,4 @@
+import { EU_COUNTRIES, ROLES } from '@master-commerce/dto';
 import { sql } from 'drizzle-orm';
 import {
   boolean,
@@ -18,14 +19,6 @@ import {
 // the service.
 
 const live = sql`deleted_at IS NULL`;
-
-/** The EU member states, ISO 3166-1 alpha-2 (spec FR-015). */
-export const EU_COUNTRIES = [
-  'AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'HU',
-  'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK',
-] as const; // prettier-ignore
-
-export const ROLES = ['customer', 'admin'] as const;
 
 const bytea = customType<{ data: Buffer }>({ dataType: () => 'bytea' });
 
