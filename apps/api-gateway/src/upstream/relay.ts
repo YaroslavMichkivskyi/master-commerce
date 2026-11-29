@@ -8,10 +8,19 @@ import {
   Res,
 } from '@nestjs/common';
 import { SLUG_PATTERN } from '@master-commerce/dto';
+import { ApiProblemResponses } from '@master-commerce/service-core';
 import type { Response } from 'express';
 import type { Forwarded } from './upstream.client.js';
 
 // What every forwarding controller of the gateway uses (ADR 0021), whatever the service.
+
+/** The answers forwarding adds to a service's own: bad input, and the service failing. */
+export const ApiForwardAnswers = (upstream: string) =>
+  ApiProblemResponses(
+    400,
+    [502, `${upstream} answered with an error`],
+    [503, `${upstream} is unreachable or timed out`],
+  );
 
 /** An id in the path; checked here, so only a UUID is put into the service's path. */
 export const Id = () => Param('id', new ParseUUIDPipe());

@@ -60,7 +60,7 @@ Nothing is installed on the host: the new tools are npm packages with prebuilt b
   `bearer` scheme in OpenAPI; user headers set, client ones dropped; `@RequireRole('admin')` on
   the three admin controllers; tests: the matrix of no / bad / expired / customer /
   admin on public, me and admin routes; the OpenAPI security of every route
-- [ ] T010 `src/identity/`: identity client, auth and me controllers forwarding per
+- [X] T010 `src/identity/`: identity client, auth and me controllers forwarding per
   ADR 0021; env `IDENTITY_SERVICE_URL`; tests with a stub identity: every route, status,
   body, `ETag`
 - [ ] T011 sign-in limiter (R-5) with trusted `X-Forwarded-For`; unit tests with a fake

@@ -4,6 +4,7 @@ import { ServiceCoreModule } from '@master-commerce/service-core';
 import { AccessTokenGuard } from './auth/access-token.guard.js';
 import { AccessTokenVerifier } from './auth/access-token.verifier.js';
 import { CatalogModule } from './catalog/catalog.module.js';
+import { IdentityModule } from './identity/identity.module.js';
 import { GatewayEnv, ROOT_ENV_FILE } from './env.js';
 
 @Module({
@@ -21,6 +22,7 @@ import { GatewayEnv, ROOT_ENV_FILE } from './env.js';
       // must not take the gateway out of rotation.
     }),
     CatalogModule,
+    IdentityModule,
   ],
   providers: [AccessTokenVerifier, { provide: APP_GUARD, useClass: AccessTokenGuard }],
 })

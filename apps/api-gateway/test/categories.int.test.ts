@@ -199,9 +199,14 @@ describe('api-gateway -> catalog-service', () => {
       .get('/docs-json')
       .expect(200);
     const body = res.body as OpenApiBody;
-    // The admin and storefront paths have their own tests (admin / storefront .int.test.ts).
+    // The admin, storefront and identity paths have their own tests (admin / storefront /
+    // identity .int.test.ts).
     const paths = Object.keys(body.paths).filter(
-      (p) => !p.startsWith('/api/v1/admin/') && !p.startsWith('/api/v1/catalog/'),
+      (p) =>
+        !p.startsWith('/api/v1/admin/') &&
+        !p.startsWith('/api/v1/catalog/') &&
+        !p.startsWith('/api/v1/auth/') &&
+        !p.startsWith('/api/v1/me'),
     );
     expect(paths.sort()).toEqual([
       '/api/v1/categories',

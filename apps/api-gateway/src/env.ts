@@ -31,6 +31,17 @@ export class GatewayEnv extends BaseEnv {
   )
   CATALOG_SERVICE_URL: string = 'http://localhost:3002';
 
+  @IsUrl(
+    {
+      protocols: ['http', 'https'],
+      require_protocol: true,
+      require_tld: false,
+      allow_underscores: true,
+    },
+    { message: 'IDENTITY_SERVICE_URL must be an http(s) URL' },
+  )
+  IDENTITY_SERVICE_URL: string = 'http://localhost:3003';
+
   @EnvInt()
   @IsInt()
   @Min(1)
