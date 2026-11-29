@@ -4,7 +4,7 @@ title: 'Checkout: orders, statuses, payment stub, order.placed'
 status: To Do
 assignee: []
 created_date: '2026-11-08T14:38:00Z'
-updated_date: '2026-11-28T09:09:00Z'
+updated_date: '2026-11-29T13:17:00Z'
 labels:
   - mvp
   - speckit-full
@@ -14,6 +14,7 @@ labels:
 dependencies:
   - TASK-8
   - TASK-9
+  - TASK-41
 priority: medium
 ordinal: 10000
 ---
