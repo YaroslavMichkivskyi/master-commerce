@@ -51,7 +51,7 @@ Nothing is installed on the host: the new tools are npm packages with prebuilt b
   `user:role` command; integration tests
 
 ## Phase 4 — Addresses (FR-015, FR-016, US-4)
-- [ ] T008 `/me/addresses…`: list, add, edit, soft delete, default rules under a lock on
+- [X] T008 `/me/addresses…`: list, add, edit, soft delete, default rules under a lock on
   the user, limit 10; OpenAPI; integration tests: every US-4 bullet, another user's id →
   `404`, two concurrent "make default" leave exactly one
 

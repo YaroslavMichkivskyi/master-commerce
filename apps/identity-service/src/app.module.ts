@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ServiceCoreModule } from '@master-commerce/service-core';
 import { AccountModule } from './account/account.module.js';
+import { AddressesModule } from './addresses/addresses.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { DatabaseModule } from './db/database.module.js';
 import { DatabaseReadiness } from './db/database.readiness.js';
@@ -20,6 +21,7 @@ import { IdentityEnv, ROOT_ENV_FILE } from './env.js';
     DatabaseModule,
     AuthModule,
     AccountModule,
+    AddressesModule,
   ],
 })
 export class AppModule {}
