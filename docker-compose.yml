@@ -52,8 +52,8 @@ x-node: &node
 
 # What the apps and the tools read beyond `.env`: the addresses inside the Compose network.
 x-app-env: &app-env
-  WEB_PORT: ${WEB_PORT:-3000}
-  GATEWAY_PORT: ${GATEWAY_PORT:-3001}
+  CATALOG_SERVICE_URL: http://catalog-service:${CATALOG_PORT:-3002}
+  GATEWAY_URL: http://api-gateway:${GATEWAY_PORT:-3001}
   CATALOG_DATABASE_URL: postgres://catalog_app:${CATALOG_APP_PASSWORD:-catalog_app_local}@postgres-catalog:5432/catalog
   CATALOG_MIGRATION_URL: postgres://${CATALOG_DB_USER:-catalog}:${CATALOG_DB_PASSWORD:-catalog_local}@postgres-catalog:5432/catalog
   IDENTITY_DATABASE_URL: postgres://identity_app:${IDENTITY_APP_PASSWORD:-identity_app_local}@postgres-identity:5432/identity
@@ -70,6 +70,20 @@ x-postgres: &postgres
     interval: 2s
     timeout: 3s
     retries: 30
+
+# An app container: the dev image, restarted on a crash, the addresses of the network.
+x-app: &app
+  <<: *node
+  restart: unless-stopped
+  environment: *app-env
+
+# How the app containers report ready (tools/docker/healthcheck.mjs).
+x-app-health: &app-health
+  interval: 5s
+  timeout: 60s
+  start_period: 10m
+  start_interval: 2s
+  retries: 3
 
 services:
   # One-shot, before everything: `.env` and the local session keys, the port check, then
@@ -135,37 +149,104 @@ services:
       timeout: 10s
       retries: 30
 
-  # Every app with hot reload, as `turbo run dev` runs them: the shared packages rebuild
-  # on change, the apps restart or refresh. Migrations first, with the owner roles.
-  apps:
+  # The shared packages (shared/dto, packages/service-core), built once and rebuilt on
+  # change, for every app below; one watcher, so no two containers write the same dist/.
+  shared:
     <<: *node
     restart: unless-stopped
-    mem_limit: 3g
-    environment: *app-env
+    mem_limit: 768m
     depends_on:
+      setup: { condition: service_completed_successfully }
+    command:
+      - sh
+      - -c
+      - >-
+        pnpm turbo run build --filter=@master-commerce/dto --filter=@master-commerce/service-core &&
+        exec pnpm --parallel --filter=@master-commerce/dto --filter=@master-commerce/service-core dev
+    healthcheck:
+      test: ['CMD', 'node', 'tools/docker/healthcheck.mjs', 'built']
+      <<: *app-health
+
+  # Each app in its own container with hot reload: its own logs, restart and health; they
+  # reach each other by service name, as on a server. A service migrates its database
+  # with the owner role first.
+  catalog-service:
+    <<: *app
+    mem_limit: 768m
+    depends_on:
+      shared: { condition: service_healthy }
       postgres-catalog: { condition: service_healthy }
+    command:
+      - sh
+      - -c
+      - >-
+        pnpm --filter catalog-service build && pnpm --filter catalog-service db:migrate &&
+        exec pnpm --filter catalog-service dev
+    ports: ['127.0.0.1:${CATALOG_PORT:-3002}:${CATALOG_PORT:-3002}']
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          'tools/docker/healthcheck.mjs',
+          'http://localhost:${CATALOG_PORT:-3002}/health/live',
+        ]
+      <<: *app-health
+
+  identity-service:
+    <<: *app
+    mem_limit: 768m
+    depends_on:
+      shared: { condition: service_healthy }
       postgres-identity: { condition: service_healthy }
     command:
       - sh
       - -c
       - >-
-        pnpm turbo run build --filter=catalog-service --filter=identity-service &&
-        pnpm --filter catalog-service db:migrate &&
-        pnpm --filter identity-service db:migrate &&
-        exec pnpm turbo run dev
-    ports:
-      - '127.0.0.1:${WEB_PORT:-3000}:${WEB_PORT:-3000}'
-      - '127.0.0.1:${GATEWAY_PORT:-3001}:${GATEWAY_PORT:-3001}'
-      - '127.0.0.1:${CATALOG_PORT:-3002}:${CATALOG_PORT:-3002}'
-      - '127.0.0.1:${IDENTITY_PORT:-3003}:${IDENTITY_PORT:-3003}'
+        pnpm --filter identity-service build && pnpm --filter identity-service db:migrate &&
+        exec pnpm --filter identity-service dev
+    ports: ['127.0.0.1:${IDENTITY_PORT:-3003}:${IDENTITY_PORT:-3003}']
     healthcheck:
-      # Ready when the gateway and the shop answer (the shop compiles on first request).
-      test: ['CMD', 'node', 'tools/docker/healthcheck.mjs']
-      interval: 5s
-      timeout: 60s
-      start_period: 10m
-      start_interval: 3s
-      retries: 3
+      test:
+        [
+          'CMD',
+          'node',
+          'tools/docker/healthcheck.mjs',
+          'http://localhost:${IDENTITY_PORT:-3003}/health/live',
+        ]
+      <<: *app-health
+
+  api-gateway:
+    <<: *app
+    mem_limit: 768m
+    depends_on:
+      shared: { condition: service_healthy }
+      catalog-service: { condition: service_healthy }
+      identity-service: { condition: service_healthy }
+    command: ['pnpm', '--filter', 'api-gateway', 'dev']
+    ports: ['127.0.0.1:${GATEWAY_PORT:-3001}:${GATEWAY_PORT:-3001}']
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          'tools/docker/healthcheck.mjs',
+          'http://localhost:${GATEWAY_PORT:-3001}/health/live',
+        ]
+      <<: *app-health
+
+  web:
+    <<: *app
+    mem_limit: 2g
+    depends_on:
+      shared: { condition: service_healthy }
+      api-gateway: { condition: service_healthy }
+    command: ['pnpm', '--filter', 'web', 'dev']
+    ports: ['127.0.0.1:${WEB_PORT:-3000}:${WEB_PORT:-3000}']
+    healthcheck:
+      # The shop compiles a page on its first request, so the first check may take a while.
+      test: ['CMD', 'node', 'tools/docker/healthcheck.mjs', 'http://localhost:${WEB_PORT:-3000}/']
+      <<: *app-health
 
   # Every command: `docker compose run --rm tools pnpm <script>`. Integration tests start
   # their own databases through the host's Docker (Testcontainers).

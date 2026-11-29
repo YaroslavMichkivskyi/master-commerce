@@ -175,9 +175,9 @@ on the host, so no native binary is ever built for Windows or macOS.
   A test checks that every workspace package has its volume, so a new package cannot
   silently mix host and container modules.
 - **`docker-compose.yml`** keeps the infrastructure and adds: `setup` (install, `.env`
-  and the local session keys, the port check), `apps` (builds catalog and identity,
-  runs both `db:migrate`, then `turbo run dev`: the four apps with the shared packages'
-  watchers in one container, as on the host before; published on `127.0.0.1` only), and
+  and the local session keys, the port check), `shared` (one watcher of the shared
+  packages), one container per app with hot reload (catalog and identity migrate first;
+  they reach each other by service name; published on `127.0.0.1` only), and
   `tools` (profile `tools`) for every command: `docker compose run --rm tools pnpm test`.
   Compose sets the in-network URLs (`postgres-catalog:5432`, `http://catalog-service:3002`,
   …); `.env` keeps ports, passwords and keys.

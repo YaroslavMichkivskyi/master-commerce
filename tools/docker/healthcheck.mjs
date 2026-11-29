@@ -1,13 +1,21 @@
-// Health check of the `apps` container (docker-compose.yml): healthy when the gateway is
-// live and the shop answers its home page without a server error. The shop compiles a
-// page on its first request, so the first check may take a while.
-const gateway = `http://localhost:${process.env.GATEWAY_PORT ?? 3001}/health/live`;
-const shop = `http://localhost:${process.env.WEB_PORT ?? 3000}/`;
+// Health check of a dev container (docker-compose.yml):
+//   node tools/docker/healthcheck.mjs <url>   healthy when the address answers without a
+//                                             server error (an app);
+//   node tools/docker/healthcheck.mjs built   healthy when the shared packages are built
+//                                             (the `shared` watcher).
+import { existsSync } from 'node:fs';
+
+const [target] = process.argv.slice(2);
+
+const BUILT = ['shared/dto/dist/index.js', 'packages/service-core/dist/index.js'];
 
 try {
-  for (const url of [gateway, shop]) {
-    const res = await fetch(url, { redirect: 'manual' });
-    if (res.status >= 500) throw new Error(`${url} answered ${res.status}`);
+  if (target === 'built') {
+    const missing = BUILT.filter((file) => !existsSync(file));
+    if (missing.length > 0) throw new Error(`not built yet: ${missing.join(', ')}`);
+  } else {
+    const res = await fetch(target, { redirect: 'manual' });
+    if (res.status >= 500) throw new Error(`${target} answered ${res.status}`);
   }
   process.exit(0);
 } catch (error) {

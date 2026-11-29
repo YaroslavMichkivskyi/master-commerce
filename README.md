@@ -26,8 +26,11 @@ volumes and takes a few minutes; later starts take seconds. It runs, in order:
 older `.env` lacks), adds a local key pair for access tokens to it (ADR
 [0026](docs/adr/0026-tokens-verified-in-the-gateway.md); never committed), checks that
 the host ports are free, and installs the packages; the infrastructure (3 × PostgreSQL,
-RabbitMQ); then `apps` — the catalog and identity migrations with each database's owner,
-and every app with hot reload (an edit shows within about 2–3 s, also on Windows). The
+RabbitMQ); `shared`, which builds the shared packages and rebuilds them on change; then
+each app in its own container — catalog-service and identity-service run their
+migrations with the database owner first — with hot reload (an edit shows within about
+2–3 s, also on Windows). The apps reach each other by service name
+(`http://catalog-service:3002`), as on a server. The
 services themselves connect as `catalog_app` / `identity_app`, roles that can't change
 the schema or delete rows:
 
@@ -84,7 +87,7 @@ leaves the database alone; `pnpm datagen --help` lists every option
 ([`specs/005-datagen/quickstart.md`](specs/005-datagen/quickstart.md)).
 
 Ports and passwords are in `.env`. If a port is taken on the host, `docker compose up`
-names it; change it in `.env`. Logs: `docker compose logs -f apps`; they are JSON lines,
+names it; change it in `.env`. Logs: `docker compose logs -f <app>` (e.g. `catalog-service`); they are JSON lines,
 set `LOG_PRETTY=true` in `.env` for readable ones. Each request's `X-Request-Id` is in
 every line it causes, in every service.
 
@@ -107,14 +110,14 @@ the working tree: `docker compose run --rm tools <command>`, for example
 | `pnpm --filter catalog-service test:nfr` | storefront speed on 100 000 generated products (on demand, a few minutes; P95 per NFR) |
 | `pnpm format` / `pnpm format:check` | Prettier |
 | `pnpm --filter <app> <script>` | one app only, e.g. `pnpm --filter catalog-service test` |
-| `pnpm add <package> --filter <app>` | a dependency (then `docker compose restart apps`) |
+| `pnpm add <package> --filter <app>` | a dependency (then `docker compose restart <app>`) |
 | `bash` | a shell in the container |
 
 | Command (on the host) | What |
 |---|---|
 | `docker compose down` | stop the stack, keep the data |
 | `docker compose down -v` | stop it and delete its data and the installed packages |
-| `docker compose restart apps` | restart the apps (after a dependency or `.env` change) |
+| `docker compose restart <app>` | restart one app, e.g. `identity-service` (after a dependency or `.env` change) |
 | `docker compose -f apps/web/e2e/compose.yaml run --rm --build tests [--update-snapshots]`, then `docker compose -f apps/web/e2e/compose.yaml down -v` | storefront screenshots, accessibility (axe) and budgets in their own stack; `--update-snapshots` rewrites the reference screenshots ([`docs/web-guidelines.md`](docs/web-guidelines.md)); on Linux add `--user "$(id -u):$(id -g)"` after `run` so the files written stay yours |
 
 CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the same checks on

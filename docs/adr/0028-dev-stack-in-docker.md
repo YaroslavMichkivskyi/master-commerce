@@ -27,10 +27,12 @@ working tree.
 - `tools/docker/dev.Dockerfile`: `node:24.22.3-bookworm-slim`, pnpm 10.15.0, `procps`
   (Nest's watch mode stops the old process with `ps`). No source in the image.
 - `docker-compose.yml`: `setup` (one-shot: `.env`, the local session keys, the host port
-  check, `pnpm install` for Linux), the infrastructure (as in ADR 0018), `apps` (the
-  migrations, then `turbo run dev`: every app with hot reload in one container, as on
-  the host before; ports on `127.0.0.1`), and `tools` (profile `tools`) for every other
-  command: `docker compose run --rm tools pnpm <script>`.
+  check, `pnpm install` for Linux), the infrastructure (as in ADR 0018), `shared` (the
+  one watcher of `shared/dto` and `packages/service-core`, so no two containers write
+  the same `dist/`), one container per app — `catalog-service`, `identity-service`
+  (each migrates its database first), `api-gateway`, `web` — with hot reload, its own
+  logs, restart and health check, ports on `127.0.0.1`; and `tools` (profile `tools`)
+  for every other command: `docker compose run --rm tools pnpm <script>`.
 - The repo is mounted at `/repo`; `node_modules` of the root and of every workspace
   package, the pnpm store and `apps/web/.next` are named volumes, so the host's files
   never mix with Linux builds. `tools/scripts/volumes.test.mjs` fails when a workspace
@@ -40,8 +42,9 @@ working tree.
   `tsconfig.base.json`; Next's dev server runs on webpack with `WATCHPACK_POLLING=500`
   (Turbopack does not poll; production builds stay on Turbopack). Measured on Windows:
   a page edit shows in 2.1–2.4 s, a service restarts in about 2.5 s.
-- Compose sets the database addresses inside its network; `.env` keeps ports,
-  passwords and keys. The apps share a container and reach each other on `localhost`.
+- Compose sets the addresses inside its network — the databases, `catalog-service`,
+  `api-gateway` — so the apps reach each other by service name, as on a server; `.env`
+  keeps ports, passwords and keys.
 - Integration tests run in `tools` with the host's Docker socket mounted;
   Testcontainers reaches its containers through `host.docker.internal`.
 - The visual tests keep their own image and stack (`apps/web/e2e/compose.yaml`),
