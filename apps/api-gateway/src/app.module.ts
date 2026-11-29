@@ -1,5 +1,5 @@
-import { Module } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
+import { Module, type OnModuleInit } from '@nestjs/common';
+import { APP_GUARD, HttpAdapterHost } from '@nestjs/core';
 import { ServiceCoreModule } from '@master-commerce/service-core';
 import { AccessTokenGuard } from './auth/access-token.guard.js';
 import { AccessTokenVerifier } from './auth/access-token.verifier.js';
@@ -26,4 +26,18 @@ import { GatewayEnv, ROOT_ENV_FILE } from './env.js';
   ],
   providers: [AccessTokenVerifier, { provide: APP_GUARD, useClass: AccessTokenGuard }],
 })
-export class AppModule {}
+export class AppModule implements OnModuleInit {
+  constructor(
+    private readonly adapter: HttpAdapterHost,
+    private readonly env: GatewayEnv,
+  ) {}
+
+  /** `req.ip` is the client's address behind the trusted hops (research R-5). */
+  onModuleInit(): void {
+    const proxies = this.env.GATEWAY_TRUSTED_PROXIES.split(',').map((s) => s.trim());
+    const express = this.adapter.httpAdapter.getInstance<{
+      set(name: string, value: unknown): void;
+    }>();
+    express.set('trust proxy', proxies);
+  }
+}

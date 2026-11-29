@@ -176,6 +176,44 @@ describe('api-gateway identity API -> identity-service', () => {
     await http().post('/api/v1/auth/sign-in').send({ email: 'a@b.cz', password: 'x' }).expect(503);
   });
 
+  describe('the sign-in limit (FR-022, US-6, TC-24, TC-25)', () => {
+    const wrongPassword = () =>
+      void (answer = (_req, res) =>
+        void res
+          .writeHead(401, { 'content-type': 'application/problem+json' })
+          .end(JSON.stringify({ status: 401, detail: 'E-mail or password is wrong' })));
+    const signIn = (email: string, from: string) =>
+      http()
+        .post('/api/v1/auth/sign-in')
+        .set('X-Forwarded-For', from)
+        .send({ email, password: 'guess' });
+
+    it('refuses the 6th attempt after 5 failures with 429 and Retry-After, reaching nothing', async () => {
+      wrongPassword();
+      for (let i = 0; i < 5; i++) await signIn('limit@example.test', '203.0.113.10').expect(401);
+      seen = undefined;
+      const res = await signIn('LIMIT@example.test', '203.0.113.10').expect(429);
+      expect(res.headers['retry-after']).toMatch(/^\d+$/);
+      expect(Number(res.headers['retry-after'])).toBeGreaterThan(800);
+      expect(res.body).toMatchObject({ status: 429 });
+      expect(seen).toBeUndefined();
+    });
+
+    it('lets the same e-mail in from another client address (behind a trusted hop)', async () => {
+      wrongPassword();
+      for (let i = 0; i < 5; i++) await signIn('other@example.test', '203.0.113.11').expect(401);
+      await signIn('other@example.test', '198.51.100.11').expect(401); // reached identity
+      expect(seen).toBeDefined();
+    });
+
+    it('documents the 429', async () => {
+      const { paths } = (await http().get('/docs-json').expect(200)).body as {
+        paths: Record<string, Record<string, { responses: object }>>;
+      };
+      expect(Object.keys(paths['/api/v1/auth/sign-in']!.post!.responses)).toContain('429');
+    });
+  });
+
   it('documents the 11 operations: auth public, me signed in, with the forwarding answers', async () => {
     const { paths } = (await http().get('/docs-json').expect(200)).body as {
       paths: Record<string, Record<string, { security: unknown[]; responses: object }>>;

@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import { Body, Controller, HttpCode, HttpStatus, Post, Req } from '@nestjs/common';
 import {
   ApiCreatedResponse,
   ApiNoContentResponse,
@@ -8,7 +8,9 @@ import {
 } from '@nestjs/swagger';
 import { RefreshTokenDto, SessionDto, SignInDto, SignUpDto } from '@master-commerce/dto';
 import { ApiProblemResponses, Public } from '@master-commerce/service-core';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
+import { SignInLimiter, TooManySignInsError } from '../auth/sign-in-limiter.js';
+import { UpstreamProblem } from '../upstream/upstream.errors.js';
 import { ApiForwardAnswers, relay, Reply } from '../upstream/relay.js';
 import { IdentityClient } from './identity.client.js';
 
@@ -18,7 +20,10 @@ import { IdentityClient } from './identity.client.js';
 @Public()
 @ApiForwardAnswers('identity-service')
 export class AuthController {
-  constructor(private readonly identity: IdentityClient) {}
+  constructor(
+    private readonly identity: IdentityClient,
+    private readonly limiter: SignInLimiter,
+  ) {}
 
   @Post('sign-up')
   @ApiOperation({ summary: 'Create a customer account and sign in' })
@@ -32,9 +37,41 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Sign in with e-mail and password' })
   @ApiOkResponse({ type: SessionDto })
-  @ApiProblemResponses([401, 'E-mail or password is wrong'])
-  async signIn(@Body() body: SignInDto, @Reply() res: Response): Promise<SessionDto> {
-    return relay(res, await this.identity.forward('POST', { path: '/auth/sign-in', body }));
+  @ApiProblemResponses(
+    [401, 'E-mail or password is wrong'],
+    [
+      429,
+      'Too many attempts: 5 failures for one e-mail or 50 of any kind per address in 15 minutes; see Retry-After',
+    ],
+  )
+  async signIn(
+    @Body() body: SignInDto,
+    @Req() req: Request,
+    @Reply() res: Response,
+  ): Promise<SessionDto> {
+    // The client's address behind the trusted hops (GATEWAY_TRUSTED_PROXIES).
+    const address = req.ip ?? 'unknown';
+    try {
+      this.limiter.admit(body.email, address);
+    } catch (error) {
+      if (error instanceof TooManySignInsError) {
+        res.setHeader('Retry-After', String(error.retryAfterSeconds));
+      }
+      throw error;
+    }
+    try {
+      const session = relay<SessionDto>(
+        res,
+        await this.identity.forward('POST', { path: '/auth/sign-in', body }),
+      );
+      this.limiter.succeeded(body.email, address);
+      return session;
+    } catch (error) {
+      if (error instanceof UpstreamProblem && error.getStatus() === 401) {
+        this.limiter.failed(body.email, address);
+      }
+      throw error;
+    }
   }
 
   @Post('refresh')

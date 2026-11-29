@@ -63,7 +63,7 @@ Nothing is installed on the host: the new tools are npm packages with prebuilt b
 - [X] T010 `src/identity/`: identity client, auth and me controllers forwarding per
   ADR 0021; env `IDENTITY_SERVICE_URL`; tests with a stub identity: every route, status,
   body, `ETag`
-- [ ] T011 sign-in limiter (R-5) with trusted `X-Forwarded-For`; unit tests with a fake
+- [X] T011 sign-in limiter (R-5) with trusted `X-Forwarded-For`; unit tests with a fake
   clock: 5 failures → `429` + `Retry-After`, success clears, 50 per address, another
   address unaffected, sweep bounds memory
 - [ ] T012 catalog admin records `X-User-Id` in `created_by` / `updated_by` /

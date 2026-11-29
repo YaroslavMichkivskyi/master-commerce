@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { BaseEnv, EnvInt } from '@master-commerce/service-core';
-import { IsBase64, IsInt, IsUrl, Max, Min } from 'class-validator';
+import { IsBase64, IsInt, IsString, IsUrl, Max, Min, MinLength } from 'class-validator';
 
 /**
  * The shared `.env` at the repo root, resolved from this file (`src/` or `dist/`), not
@@ -54,4 +54,14 @@ export class GatewayEnv extends BaseEnv {
    */
   @IsBase64(undefined, { message: 'GATEWAY_JWT_PUBLIC_KEY must be base64' })
   GATEWAY_JWT_PUBLIC_KEY!: string;
+
+  /**
+   * The hops whose X-Forwarded-For the gateway believes (Express `trust proxy`): a
+   * comma-separated list of `loopback`, `linklocal`, `uniquelocal`, addresses or CIDRs.
+   * The sign-in limit counts the client address it gives (spec FR-022, research R-5);
+   * a header from any other hop is ignored, so a client cannot pose as another address.
+   */
+  @IsString()
+  @MinLength(1)
+  GATEWAY_TRUSTED_PROXIES: string = 'loopback';
 }

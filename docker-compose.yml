@@ -54,6 +54,8 @@ x-node: &node
 x-app-env: &app-env
   CATALOG_SERVICE_URL: http://catalog-service:${CATALOG_PORT:-3002}
   IDENTITY_SERVICE_URL: http://identity-service:${IDENTITY_PORT:-3003}
+  # The shop's container calls the gateway on the shop's behalf, from the Compose network.
+  GATEWAY_TRUSTED_PROXIES: loopback,uniquelocal
   GATEWAY_URL: http://api-gateway:${GATEWAY_PORT:-3001}
   CATALOG_DATABASE_URL: postgres://catalog_app:${CATALOG_APP_PASSWORD:-catalog_app_local}@postgres-catalog:5432/catalog
   CATALOG_MIGRATION_URL: postgres://${CATALOG_DB_USER:-catalog}:${CATALOG_DB_PASSWORD:-catalog_local}@postgres-catalog:5432/catalog
