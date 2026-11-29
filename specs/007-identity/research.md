@@ -79,7 +79,9 @@ Decisions behind `plan.md`. Each: what was chosen, why, what else was weighed.
 - **Chosen:** a global guard in api-gateway reads `Authorization: Bearer`, verifies it
   (R-2) and puts `{ userId, role }` on the request. Routes are marked:
   `@Public()` (default for the catalog storefront and categories), `@SignedIn()`
-  (`/api/v1/me/…`), `@Role('admin')` on the three admin controllers. A bad token on a
+  (`/api/v1/me/…`), `@RequireRole('admin')` on the three admin controllers — markers of
+  service-core, so every service and the gateway use the same ones; behind the gateway
+  service-core's `UserHeadersGuard` checks them against the passed-on user. A bad token on a
   public route is ignored (the route needs none); on a guarded one → `401`; a wrong role
   → `403`, both as problems with `WWW-Authenticate: Bearer` on `401`.
 - **To the services:** the gateway drops any `X-User-Id` / `X-User-Role` the client sent

@@ -18,6 +18,12 @@ export interface ServiceCoreOptions<E extends BaseEnv = BaseEnv> {
   envFile?: string;
   /** Dependencies the service cannot work without (FR-021). */
   readiness?: Type<ReadinessCheck>[];
+  /**
+   * How callers prove who they are (ADR 0026). `user-headers` (the default): a service
+   * behind the gateway; ServiceCoreModule guards every endpoint with UserHeadersGuard.
+   * `bearer`: the gateway, which checks access tokens with its own guard.
+   */
+  userAuth?: 'user-headers' | 'bearer';
   /** Where logs go instead of stdout; for tests. */
   logDestination?: DestinationStream;
 }

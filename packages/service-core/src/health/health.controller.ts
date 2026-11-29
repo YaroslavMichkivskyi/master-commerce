@@ -13,7 +13,7 @@ import {
   HealthIndicatorService,
 } from '@nestjs/terminus';
 import { Lifecycle } from '../lifecycle.js';
-import { Public } from '../openapi.js';
+import { Public } from '../auth.js';
 import { READINESS_CHECKS, type ReadinessCheck } from './readiness.js';
 
 const EXAMPLE_UP = {

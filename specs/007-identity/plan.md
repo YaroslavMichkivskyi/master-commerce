@@ -78,7 +78,7 @@ admin endpoints, 5 web pages and a sign-out action
 | FR-014 | `token_hash` = SHA-256, the token never stored | int: the table holds no presented token |
 | FR-015, FR-016 | `/me/addresses…`, partial unique default, lock on the user (data-model) | int: limit 10, first is default, default moves on delete, field errors, another user's id → `404` |
 | FR-020 | gateway `IdentityModule`: controllers per endpoint, `forward()` (ADR 0021) | gateway int: every route forwarded with status, body, `ETag` |
-| FR-021 | global guard, `@Public / @SignedIn / @Role` (R-4), user headers set, client ones dropped | gateway int: matrix of no token / bad / customer / admin on public, me and admin routes; OpenAPI security per route |
+| FR-021 | global guard, `@Public / @SignedIn / @RequireRole` of service-core (R-4), user headers set, client ones dropped | gateway int: matrix of no token / bad / customer / admin on public, me and admin routes; OpenAPI security per route |
 | FR-022 | in-memory windows, trusted `X-Forwarded-For` (R-5) | gateway unit with a fake clock: 5 failures → `429` + `Retry-After`, success clears, 50 per address, another address unaffected |
 | FR-023 | catalog admin common code reads `X-User-Id` into the write statements' `*_by` | catalog int: create / update / delete / restore record the user; through the gateway with an admin token |
 | FR-030 | pages and server actions (R-6) | web: each page renders; Playwright journey with JavaScript off |
@@ -105,7 +105,8 @@ apps/identity-service/              # new, the layout of catalog-service
 apps/api-gateway/src/
   auth/          # guard, decorators, token verification, sign-in limiter
   identity/      # identity client, auth and me controllers
-  catalog/admin/ # @Role('admin') on the three controllers
+  catalog/admin/ # @RequireRole('admin') on the three controllers
+packages/service-core/src/auth.ts  # the markers, UserHeadersGuard, @CurrentUser()
 apps/web/
   proxy.ts                         # renewal and redirects for /account
   lib/session.ts lib/identity.ts   # cookies; typed gateway calls

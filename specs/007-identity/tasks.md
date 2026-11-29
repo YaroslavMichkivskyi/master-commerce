@@ -46,7 +46,8 @@ Nothing is installed on the host: the new tools are npm packages with prebuilt b
   family), sign-out; an injected clock; OpenAPI; integration tests: US-1…US-3 bullets,
   concurrent refresh, expiry, older used token, the table holds no raw token, no
   secret in captured logs (NFR-002)
-- [ ] T007 `GET/PATCH /me`, `PUT /me/password` (revokes other families) with `If-Match`;
+- [ ] T007 service-core auth markers (`@SignedIn`, `@RequireRole`, `UserHeadersGuard`,
+  `@CurrentUser`, OpenAPI security); `GET/PATCH /me`, `PUT /me/password` (revokes other families) with `If-Match`;
   `user:role` command; integration tests
 
 ## Phase 4 — Addresses (FR-015, FR-016, US-4)
@@ -55,8 +56,8 @@ Nothing is installed on the host: the new tools are npm packages with prebuilt b
   `404`, two concurrent "make default" leave exactly one
 
 ## Phase 5 — Gateway (FR-020…FR-023, US-5, US-6, R-4, R-5)
-- [ ] T009 `src/auth/`: token verification, global guard, `@Public / @SignedIn / @Role`,
-  `bearer` scheme in OpenAPI; user headers set, client ones dropped; `@Role('admin')` on
+- [ ] T009 `src/auth/`: token verification, global guard (`userAuth: 'bearer'`) for the markers,
+  `bearer` scheme in OpenAPI; user headers set, client ones dropped; `@RequireRole('admin')` on
   the three admin controllers; tests: the matrix of no / bad / expired / customer /
   admin on public, me and admin routes; the OpenAPI security of every route
 - [ ] T010 `src/identity/`: identity client, auth and me controllers forwarding per

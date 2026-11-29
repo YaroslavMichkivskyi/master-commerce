@@ -37,7 +37,9 @@ the task.
   retired token of a family may be used again for 30 seconds (two tabs, a lost answer),
   as Okta, Auth0 and WorkOS allow; any other reuse revokes the whole family.
 - **The gateway guards routes:** every route is `@Public()`, `@SignedIn()` or
-  `@Role(...)`; no or a bad token on a guarded route → `401`, a wrong role → `403`.
+  `@RequireRole(...)` (service-core; the OpenAPI document refuses an unmarked one); no or
+  a bad token on a guarded route → `401`, a wrong role → `403`. Behind the gateway the same
+  markers are checked against the passed-on user by service-core's `UserHeadersGuard`.
 - **The user is passed on, not re-verified:** the gateway drops any `X-User-Id` /
   `X-User-Role` a client sent and sets them from the verified token on calls to the
   services. Services are reachable only from the gateway and trust these headers and
