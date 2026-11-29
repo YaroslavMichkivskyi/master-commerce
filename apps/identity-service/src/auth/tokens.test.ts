@@ -1,34 +1,35 @@
 import { createPublicKey, generateKeyPairSync } from 'node:crypto';
-import { InvalidConfigError } from '@master-commerce/service-core';
+import {
+  ACCESS_TOKEN_AUDIENCE,
+  ACCESS_TOKEN_ISSUER,
+  ACCESS_TOKEN_SECONDS,
+} from '@master-commerce/dto';
+import { readEd25519PrivateKey } from '@master-commerce/service-core';
 import { decodeProtectedHeader, jwtVerify } from 'jose';
 import { describe, expect, it } from 'vitest';
 import { type IdentityEnv } from '../env.js';
 import {
-  ACCESS_TOKEN_SECONDS,
-  AccessTokens,
+  AccessTokenSigner,
   newRefreshToken,
-  readPrivateKey,
   REFRESH_TOKEN_DAYS,
   refreshTokenHash,
-  TOKEN_AUDIENCE,
-  TOKEN_ISSUER,
 } from './tokens.js';
 
 const privateValue = process.env.IDENTITY_JWT_PRIVATE_KEY!;
 const env = { IDENTITY_JWT_PRIVATE_KEY: privateValue } as IdentityEnv;
-const publicKey = createPublicKey(readPrivateKey(privateValue));
+const publicKey = createPublicKey(readEd25519PrivateKey(privateValue, 'K'));
 const user = { id: '0193a7c2-5b1e-7c3d-9a57-1b2c3d4e5f60', role: 'customer' as const };
 
 // ADR 0026, research R-2: an EdDSA JWT the gateway can check with the public key alone.
-describe('AccessTokens', () => {
-  const tokens = new AccessTokens(env);
+describe('AccessTokenSigner', () => {
+  const tokens = new AccessTokenSigner(env);
 
   it('signs the user id and role, for 15 minutes, checkable with the public key', async () => {
     const now = new Date();
     const { token, expiresAt } = await tokens.sign(user, now);
     const { payload, protectedHeader } = await jwtVerify(token, publicKey, {
-      issuer: TOKEN_ISSUER,
-      audience: TOKEN_AUDIENCE,
+      issuer: ACCESS_TOKEN_ISSUER,
+      audience: ACCESS_TOKEN_AUDIENCE,
       algorithms: ['EdDSA'],
       currentDate: now,
     });
@@ -65,25 +66,13 @@ describe('AccessTokens', () => {
   });
 });
 
-describe('readPrivateKey', () => {
-  it.each([
-    ['not a key', Buffer.from('nonsense').toString('base64')],
-    [
-      'an RSA key',
-      generateKeyPairSync('rsa', { modulusLength: 2048 })
-        .privateKey.export({ format: 'der', type: 'pkcs8' })
-        .toString('base64'),
-    ],
-    [
-      'a public key',
-      generateKeyPairSync('ed25519')
-        .publicKey.export({ format: 'der', type: 'spki' })
-        .toString('base64'),
-    ],
-  ])('stops the service on %s, naming the setting only', (_what, value) => {
-    expect(() => readPrivateKey(value)).toThrow(InvalidConfigError);
-    expect(() => readPrivateKey(value)).toThrow(/IDENTITY_JWT_PRIVATE_KEY: not an Ed25519/);
-  });
+it('stops the service on a key that is not an Ed25519 private key, naming the setting', () => {
+  const rsa = generateKeyPairSync('rsa', { modulusLength: 2048 })
+    .privateKey.export({ format: 'der', type: 'pkcs8' })
+    .toString('base64');
+  expect(() => new AccessTokenSigner({ IDENTITY_JWT_PRIVATE_KEY: rsa } as IdentityEnv)).toThrow(
+    /IDENTITY_JWT_PRIVATE_KEY: not an Ed25519 private key/,
+  );
 });
 
 // research R-3, spec FR-012, FR-014.

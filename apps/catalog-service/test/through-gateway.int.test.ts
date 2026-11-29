@@ -21,6 +21,17 @@ async function createGateway(): Promise<INestApplication> {
   return gateway.createApp();
 }
 
+/** An admin's access token, signed as identity signs one: the gateway's own test helper. */
+async function adminBearer(): Promise<string> {
+  const path = fileURLToPath(new URL('../../api-gateway/test/support/tokens.ts', import.meta.url));
+  const tokens = (await import(path)) as {
+    prepareTokenKeys: () => void;
+    bearer: (options: { role: string }) => Promise<string>;
+  };
+  tokens.prepareTokenKeys();
+  return tokens.bearer({ role: 'admin' });
+}
+
 // US-1 then US-2 through api-gateway, against catalog-service on a real PostgreSQL
 // (TASK-4 AC #1, FR-050).
 describe('the admin API end to end: gateway → catalog → PostgreSQL', () => {
@@ -28,7 +39,9 @@ describe('the admin API end to end: gateway → catalog → PostgreSQL', () => {
   let catalog: INestApplication;
   let gateway: INestApplication;
 
-  const http = () => request(gateway.getHttpServer() as Server);
+  let admin: string;
+  // Every call goes in as an admin: the gateway's admin door needs one (TASK-7).
+  const http = () => request.agent(gateway.getHttpServer() as Server).set('Authorization', admin);
 
   beforeAll(async () => {
     database = await startCatalogDatabase();
@@ -36,6 +49,7 @@ describe('the admin API end to end: gateway → catalog → PostgreSQL', () => {
     catalog = await createApp();
     await catalog.listen(0, '127.0.0.1');
     process.env.CATALOG_SERVICE_URL = await catalog.getUrl();
+    admin = await adminBearer();
     gateway = await createGateway();
     await gateway.init();
   });

@@ -8,7 +8,7 @@ import {
   Res,
 } from '@nestjs/common';
 import { SLUG_PATTERN } from '@master-commerce/dto';
-import { ApiProblemResponses, Public } from '@master-commerce/service-core';
+import { ApiProblemResponses, RequireRole } from '@master-commerce/service-core';
 import type { Response } from 'express';
 import type { Forwarded } from '../catalog.client.js';
 
@@ -16,12 +16,12 @@ import type { Forwarded } from '../catalog.client.js';
 export const ADMIN_PREFIX = 'api/v1/admin/catalog';
 
 /**
- * Every admin endpoint of the gateway: public until sign-in exists (TASK-7, which guards
- * this door), with the answers forwarding adds to the catalog's own.
+ * Every admin endpoint of the gateway: the `admin` role only (TASK-7 spec FR-021, US-5),
+ * with the answers forwarding adds to the catalog's own.
  */
 export const AdminForward = () =>
   applyDecorators(
-    Public(),
+    RequireRole('admin'),
     ApiProblemResponses(
       400,
       [502, 'catalog-service answered with an error'],

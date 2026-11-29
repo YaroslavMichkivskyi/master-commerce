@@ -56,7 +56,7 @@ Nothing is installed on the host: the new tools are npm packages with prebuilt b
   `404`, two concurrent "make default" leave exactly one
 
 ## Phase 5 — Gateway (FR-020…FR-023, US-5, US-6, R-4, R-5)
-- [ ] T009 `src/auth/`: token verification, global guard (`userAuth: 'bearer'`) for the markers,
+- [X] T009 `src/auth/`: token verification, global guard (`userAuth: 'bearer'`) for the markers,
   `bearer` scheme in OpenAPI; user headers set, client ones dropped; `@RequireRole('admin')` on
   the three admin controllers; tests: the matrix of no / bad / expired / customer /
   admin on public, me and admin routes; the OpenAPI security of every route

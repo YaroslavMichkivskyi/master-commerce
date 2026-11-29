@@ -6,10 +6,12 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   type AuthenticatedUser,
+  correlationHeaders,
   CurrentUser,
   ProblemFilter,
   Public,
   RequireRole,
+  requestContext,
   setupOpenApi,
   SignedIn,
   UserHeadersGuard,
@@ -23,6 +25,12 @@ class MeController {
   @Get()
   me(@CurrentUser() user: AuthenticatedUser): AuthenticatedUser {
     return user;
+  }
+
+  // What a call to another service from here would carry.
+  @Get('onward')
+  onward(): Record<string, string> {
+    return correlationHeaders();
   }
 }
 
@@ -48,6 +56,11 @@ class ShopController {
   @Get()
   list(): string[] {
     return [];
+  }
+
+  @Get('onward')
+  onward(): Record<string, string> {
+    return correlationHeaders();
   }
 }
 
@@ -84,6 +97,7 @@ describe('UserHeadersGuard and the auth markers', () => {
 
   beforeAll(async () => {
     app = await NestFactory.create(TestModule, { logger: false });
+    app.use(requestContext);
     setupOpenApi(app, { service: 's', version: '1', description: 'd' });
     await app.init();
     doc = (await http().get('/docs-json').expect(200)).body as typeof doc;
@@ -112,6 +126,16 @@ describe('UserHeadersGuard and the auth markers', () => {
     expect(res.body).toMatchObject({ detail: 'This needs the admin role' });
     await as('/admin', ID, 'admin').expect(200);
     await as('/admin').expect(401);
+  });
+
+  it('passes the verified user on to the calls a guarded endpoint makes', async () => {
+    const res = await as('/me/onward', ID, 'admin').set('X-Request-Id', 'req-1').expect(200);
+    expect(res.body).toEqual({ 'x-request-id': 'req-1', 'x-user-id': ID, 'x-user-role': 'admin' });
+  });
+
+  it('passes no user on from a public endpoint, whatever the client sent', async () => {
+    const res = await as('/shop/onward', ID, 'admin').set('X-Request-Id', 'req-2').expect(200);
+    expect(res.body).toEqual({ 'x-request-id': 'req-2' });
   });
 
   it('lets anyone call a public endpoint, whatever headers it sends', async () => {

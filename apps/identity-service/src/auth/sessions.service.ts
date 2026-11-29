@@ -14,7 +14,7 @@ import { type UserRow, UsersService } from '../users/users.service.js';
 import { Clock } from './clock.js';
 import { Passwords } from './passwords.js';
 import {
-  AccessTokens,
+  AccessTokenSigner,
   newRefreshToken,
   REFRESH_GRACE_SECONDS,
   refreshTokenHash,
@@ -44,7 +44,7 @@ export class SessionsService {
     @Inject(DB) private readonly db: Database,
     private readonly users: UsersService,
     private readonly passwords: Passwords,
-    private readonly accessTokens: AccessTokens,
+    private readonly accessTokens: AccessTokenSigner,
     private readonly clock: Clock,
   ) {}
 

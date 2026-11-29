@@ -11,6 +11,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import { ApiExtension } from '@nestjs/swagger';
 import { type Role, ROLES } from '@master-commerce/dto';
+import { setRequestUser } from './request-context.js';
 
 // Who may call an endpoint (TASK-7, ADR 0026). Every endpoint says it — @Public(),
 // @SignedIn() or @RequireRole(...) — and the OpenAPI document refuses one that does not.
@@ -98,6 +99,7 @@ export class UserHeadersGuard implements CanActivate {
     const user: AuthenticatedUser = { id: id.toLowerCase(), role: role as Role };
     assertRole(requirement, user);
     req.user = user;
+    setRequestUser(user);
     return true;
   }
 }

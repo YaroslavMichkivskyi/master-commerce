@@ -70,7 +70,13 @@ services:
   gateway:
     <<: *app
     command: node apps/api-gateway/dist/main.js
-    environment: { <<: *env, GATEWAY_PORT: '3001', CATALOG_SERVICE_URL: 'http://catalog:3002' }
+    environment:
+      <<: *env
+      GATEWAY_PORT: '3001'
+      CATALOG_SERVICE_URL: 'http://catalog:3002'
+      # A throwaway public key the gateway needs to start (ADR 0026). Its private half was
+      # never kept: nothing in this stack signs tokens, the tests use public pages only.
+      GATEWAY_JWT_PUBLIC_KEY: MCowBQYDK2VwAyEA1A4vK36el9VY7sFY1SuHRzkfJawrvypqZDg+e7k47aU=
     healthcheck:
       <<: *health
       test:
@@ -86,9 +92,9 @@ services:
   # The edge cases (e2e/seed.mjs), in before the shop starts: it caches the catalog.
   seed:
     <<: *app
-    command: node apps/web/e2e/seed.mjs http://gateway:3001
+    command: node apps/web/e2e/seed.mjs http://catalog:3002
     depends_on:
-      gateway: { condition: service_healthy }
+      catalog: { condition: service_healthy }
 
   web:
     <<: *app
@@ -109,6 +115,7 @@ services:
         ]
     depends_on:
       seed: { condition: service_completed_successfully }
+      gateway: { condition: service_healthy }
 
   # Port 9 (discard) is closed: every catalog call of this shop fails (TC-16).
   web-dead:

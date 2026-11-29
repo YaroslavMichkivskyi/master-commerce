@@ -22,6 +22,7 @@ export { Lifecycle, shutDown } from './lifecycle.js';
 export { httpLoggerOptions, type LogIdentity } from './logging.js';
 export { Metrics, MetricsController } from './metrics/metrics.js';
 export { ApiProblemResponses, ApiVersionedWrite, type DocsInfo, setupOpenApi } from './openapi.js';
+export { readEd25519PrivateKey, readEd25519PublicKey } from './keys.js';
 export { SERVICE_CORE_OPTIONS, type ServiceCoreOptions } from './options.js';
 export { EtagInterceptor, etag, expectedVersion } from './versioning.js';
 export { ServiceCoreModule } from './service-core.module.js';
@@ -31,4 +32,5 @@ export {
   REQUEST_ID_HEADER,
   requestContext,
   requestIdFrom,
+  setRequestUser,
 } from './request-context.js';

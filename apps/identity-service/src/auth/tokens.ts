@@ -1,68 +1,56 @@
-import {
-  createHash,
-  createPrivateKey,
-  createPublicKey,
-  type KeyObject,
-  randomBytes,
-} from 'node:crypto';
+import { createHash, createPublicKey, type KeyObject, randomBytes } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { InvalidConfigError } from '@master-commerce/service-core';
-import { type Role } from '@master-commerce/dto';
+import {
+  ACCESS_TOKEN_ALGORITHM,
+  ACCESS_TOKEN_AUDIENCE,
+  ACCESS_TOKEN_ISSUER,
+  ACCESS_TOKEN_SECONDS,
+  type AccessTokenClaims,
+} from '@master-commerce/dto';
+import { readEd25519PrivateKey } from '@master-commerce/service-core';
 import { calculateJwkThumbprint, exportJWK, SignJWT } from 'jose';
 import { IdentityEnv } from '../env.js';
 
-// Access and refresh tokens (ADR 0026, research R-2, R-3).
+// Access and refresh tokens (ADR 0026, research R-2, R-3). The access token's contract —
+// issuer, audience, lifetime, claims — is shared with the gateway (@master-commerce/dto).
 
-export const TOKEN_ISSUER = 'master-commerce-identity';
-export const TOKEN_AUDIENCE = 'master-commerce';
-export const ACCESS_TOKEN_SECONDS = 15 * 60;
 export const REFRESH_TOKEN_DAYS = 30;
 /** The latest used refresh token of a sign-in may be used again this long (spec FR-012). */
 export const REFRESH_GRACE_SECONDS = 30;
-
-/** The private key from its `.env` value: base64 PKCS#8 DER of an Ed25519 key. */
-export function readPrivateKey(value: string): KeyObject {
-  let key: KeyObject | undefined;
-  try {
-    key = createPrivateKey({ key: Buffer.from(value, 'base64'), format: 'der', type: 'pkcs8' });
-  } catch {
-    // not a key: reported below
-  }
-  if (!key || key.asymmetricKeyType !== 'ed25519') {
-    throw new InvalidConfigError(
-      'Invalid configuration, the service cannot start:\n' +
-        '  IDENTITY_JWT_PRIVATE_KEY: not an Ed25519 private key (base64 PKCS#8 DER); ' +
-        '`pnpm dev` makes a local one in .env',
-    );
-  }
-  return key;
-}
 
 export interface SignedAccessToken {
   token: string;
   expiresAt: Date;
 }
 
+/** Signs access tokens; only identity-service holds the private key. */
 @Injectable()
-export class AccessTokens {
+export class AccessTokenSigner {
   private readonly privateKey: KeyObject;
   /** Names the key in the token header, so a rotation can list two public keys. */
   private readonly keyId: Promise<string>;
 
   constructor(env: IdentityEnv) {
-    this.privateKey = readPrivateKey(env.IDENTITY_JWT_PRIVATE_KEY);
+    this.privateKey = readEd25519PrivateKey(
+      env.IDENTITY_JWT_PRIVATE_KEY,
+      'IDENTITY_JWT_PRIVATE_KEY',
+    );
     this.keyId = exportJWK(createPublicKey(this.privateKey)).then((jwk) =>
       calculateJwkThumbprint(jwk),
     );
   }
 
-  async sign(user: { id: string; role: Role }, now: Date): Promise<SignedAccessToken> {
+  async sign(
+    user: { id: string; role: AccessTokenClaims['role'] },
+    now: Date,
+  ): Promise<SignedAccessToken> {
     const issuedAt = Math.floor(now.getTime() / 1000);
     const expiresAt = issuedAt + ACCESS_TOKEN_SECONDS;
-    const token = await new SignJWT({ role: user.role })
-      .setProtectedHeader({ alg: 'EdDSA', typ: 'JWT', kid: await this.keyId })
-      .setIssuer(TOKEN_ISSUER)
-      .setAudience(TOKEN_AUDIENCE)
+    const claims: Omit<AccessTokenClaims, 'sub'> = { role: user.role };
+    const token = await new SignJWT({ ...claims })
+      .setProtectedHeader({ alg: ACCESS_TOKEN_ALGORITHM, typ: 'JWT', kid: await this.keyId })
+      .setIssuer(ACCESS_TOKEN_ISSUER)
+      .setAudience(ACCESS_TOKEN_AUDIENCE)
       .setSubject(user.id)
       .setIssuedAt(issuedAt)
       .setExpirationTime(expiresAt)

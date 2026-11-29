@@ -12,8 +12,11 @@ describe('ROOT_ENV_FILE', () => {
 });
 
 describe('GatewayEnv', () => {
+  // Set by vitest.setup.ts; a gateway cannot start without it.
+  const KEY = { GATEWAY_JWT_PUBLIC_KEY: process.env.GATEWAY_JWT_PUBLIC_KEY! };
+
   it('uses the defaults when nothing is set', () => {
-    expect(loadEnv(GatewayEnv, undefined, {})).toMatchObject({
+    expect(loadEnv(GatewayEnv, undefined, KEY)).toMatchObject({
       GATEWAY_PORT: 3001,
       CATALOG_SERVICE_URL: 'http://localhost:3002',
       UPSTREAM_TIMEOUT_MS: 2000,
@@ -23,6 +26,7 @@ describe('GatewayEnv', () => {
   it('reads the values that are set', () => {
     expect(
       loadEnv(GatewayEnv, undefined, {
+        ...KEY,
         GATEWAY_PORT: '4001',
         CATALOG_SERVICE_URL: 'https://catalog.internal:8443',
         UPSTREAM_TIMEOUT_MS: '300',
@@ -46,7 +50,14 @@ describe('GatewayEnv', () => {
     ['CATALOG_SERVICE_URL', 'not a url'],
     ['CATALOG_SERVICE_URL', 'ftp://catalog:3002'],
   ])('stops on %s=%j, naming the variable', (name, value) => {
-    expect(() => loadEnv(GatewayEnv, undefined, { [name]: value })).toThrow(name);
+    expect(() => loadEnv(GatewayEnv, undefined, { ...KEY, [name]: value })).toThrow(name);
+  });
+
+  it('stops without the public key of access tokens, or with one that is not base64', () => {
+    expect(() => loadEnv(GatewayEnv, undefined, {})).toThrow('GATEWAY_JWT_PUBLIC_KEY');
+    expect(() => loadEnv(GatewayEnv, undefined, { GATEWAY_JWT_PUBLIC_KEY: 'not base64!' })).toThrow(
+      'GATEWAY_JWT_PUBLIC_KEY',
+    );
   });
 
   it.each([
@@ -55,8 +66,8 @@ describe('GatewayEnv', () => {
     'http://10.0.0.5:3002',
     'https://catalog.internal',
   ])('accepts the catalog address %j', (url) => {
-    expect(loadEnv(GatewayEnv, undefined, { CATALOG_SERVICE_URL: url }).CATALOG_SERVICE_URL).toBe(
-      url,
-    );
+    expect(
+      loadEnv(GatewayEnv, undefined, { ...KEY, CATALOG_SERVICE_URL: url }).CATALOG_SERVICE_URL,
+    ).toBe(url);
   });
 });

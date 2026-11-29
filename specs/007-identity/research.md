@@ -84,8 +84,11 @@ Decisions behind `plan.md`. Each: what was chosen, why, what else was weighed.
   service-core's `UserHeadersGuard` checks them against the passed-on user. A bad token on a
   public route is ignored (the route needs none); on a guarded one → `401`; a wrong role
   → `403`, both as problems with `WWW-Authenticate: Bearer` on `401`.
-- **To the services:** the gateway drops any `X-User-Id` / `X-User-Role` the client sent
-  and sets them from the verified token on forwarded calls. Services are reachable only
+- **To the services:** the gateway never forwards a client's headers (every call to a
+  service is built anew), so an `X-User-Id` / `X-User-Role` a client sends goes nowhere.
+  The guard puts the verified user into service-core's request context, and
+  `correlationHeaders()` — already on every call to a service — adds both headers from
+  it: no controller passes the user by hand. Services are reachable only
   from the gateway (internal network; local ports on `127.0.0.1`), so they trust those
   headers and nothing else.
 - **OpenAPI:** a `bearer` security scheme; every guarded route declares it with its

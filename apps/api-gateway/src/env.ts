@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { BaseEnv, EnvInt } from '@master-commerce/service-core';
-import { IsInt, IsUrl, Max, Min } from 'class-validator';
+import { IsBase64, IsInt, IsUrl, Max, Min } from 'class-validator';
 
 /**
  * The shared `.env` at the repo root, resolved from this file (`src/` or `dist/`), not
@@ -36,4 +36,11 @@ export class GatewayEnv extends BaseEnv {
   @Min(1)
   @Max(600_000)
   UPSTREAM_TIMEOUT_MS: number = 2000;
+
+  /**
+   * Checks access tokens (ADR 0026): base64 SPKI DER of the Ed25519 key whose private
+   * half identity-service signs with. Not a secret; `docker compose up` makes the pair.
+   */
+  @IsBase64(undefined, { message: 'GATEWAY_JWT_PUBLIC_KEY must be base64' })
+  GATEWAY_JWT_PUBLIC_KEY!: string;
 }

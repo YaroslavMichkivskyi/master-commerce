@@ -85,3 +85,10 @@ export {
   UpdateAddressDto,
   UpdateProfileDto,
 } from './identity/identity.dto.js';
+export {
+  ACCESS_TOKEN_ALGORITHM,
+  ACCESS_TOKEN_AUDIENCE,
+  ACCESS_TOKEN_ISSUER,
+  ACCESS_TOKEN_SECONDS,
+  type AccessTokenClaims,
+} from './identity/access-token.js';

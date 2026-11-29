@@ -9,7 +9,8 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/bootstrap.js';
 import { Clock } from '../src/auth/clock.js';
-import { readPrivateKey, TOKEN_AUDIENCE, TOKEN_ISSUER } from '../src/auth/tokens.js';
+import { ACCESS_TOKEN_AUDIENCE, ACCESS_TOKEN_ISSUER } from '@master-commerce/dto';
+import { readEd25519PrivateKey } from '@master-commerce/service-core';
 import { type IdentityDatabase, startIdentityDatabase } from './support/identity-database.js';
 
 // specs/007-identity: US-1…US-3, FR-001…FR-003, FR-010…FR-014, NFR-002; research R-1…R-3.
@@ -79,10 +80,12 @@ describe('sign-up, sign-in, refresh, sign-out', () => {
 
     it('signs an access token the public key verifies, with the id and role', async () => {
       const body = session(await signUp('token@example.test').expect(201));
-      const publicKey = createPublicKey(readPrivateKey(process.env.IDENTITY_JWT_PRIVATE_KEY!));
+      const publicKey = createPublicKey(
+        readEd25519PrivateKey(process.env.IDENTITY_JWT_PRIVATE_KEY!, 'IDENTITY_JWT_PRIVATE_KEY'),
+      );
       const { payload } = await jwtVerify(body.accessToken, publicKey, {
-        issuer: TOKEN_ISSUER,
-        audience: TOKEN_AUDIENCE,
+        issuer: ACCESS_TOKEN_ISSUER,
+        audience: ACCESS_TOKEN_AUDIENCE,
         currentDate: now,
       });
       expect(payload).toMatchObject({ sub: body.user.id, role: 'customer' });

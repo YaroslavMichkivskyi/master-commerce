@@ -40,10 +40,11 @@ the task.
   `@RequireRole(...)` (service-core; the OpenAPI document refuses an unmarked one); no or
   a bad token on a guarded route → `401`, a wrong role → `403`. Behind the gateway the same
   markers are checked against the passed-on user by service-core's `UserHeadersGuard`.
-- **The user is passed on, not re-verified:** the gateway drops any `X-User-Id` /
-  `X-User-Role` a client sent and sets them from the verified token on calls to the
-  services. Services are reachable only from the gateway and trust these headers and
-  nothing else. This amends ADR 0022 §4: the `*_by` columns are filled with
+- **The user is passed on, not re-verified:** the gateway never forwards a client's
+  headers, so an `X-User-Id` / `X-User-Role` a client sends goes nowhere; the guard puts
+  the verified user into the request context, and every call to a service sends both
+  headers from it (service-core `correlationHeaders()`). Services are reachable only
+  from the gateway and trust these headers and nothing else. This amends ADR 0022 §4: the `*_by` columns are filled with
   `X-User-Id` from TASK-7 on.
 
 Why not opaque tokens: a call to identity on every request, and identity's outage
