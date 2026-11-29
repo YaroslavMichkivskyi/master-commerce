@@ -46,7 +46,7 @@ Nothing is installed on the host: the new tools are npm packages with prebuilt b
   family), sign-out; an injected clock; OpenAPI; integration tests: US-1…US-3 bullets,
   concurrent refresh, expiry, older used token, the table holds no raw token, no
   secret in captured logs (NFR-002)
-- [ ] T007 service-core auth markers (`@SignedIn`, `@RequireRole`, `UserHeadersGuard`,
+- [X] T007 service-core auth markers (`@SignedIn`, `@RequireRole`, `UserHeadersGuard`,
   `@CurrentUser`, OpenAPI security); `GET/PATCH /me`, `PUT /me/password` (revokes other families) with `If-Match`;
   `user:role` command; integration tests
 

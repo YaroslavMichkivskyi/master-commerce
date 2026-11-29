@@ -13,7 +13,8 @@
     "test": "vitest run --dir src",
     "test:integration": "vitest run --dir test",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "node dist/migrate.js"
+    "db:migrate": "node dist/migrate.js",
+    "user:role": "node dist/role-command.js"
   },
   "dependencies": {
     "@master-commerce/dto": "workspace:*",
