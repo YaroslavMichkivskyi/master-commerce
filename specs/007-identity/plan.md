@@ -99,7 +99,9 @@ apps/identity-service/              # new, the layout of catalog-service
   drizzle/0000_init.sql 0001_app_role.sql 0002_identity.sql
   src/env.ts  src/db/  src/migrate.ts  src/role-command.ts
   src/auth/      # sign-up, sign-in, refresh, sign-out; passwords.ts, tokens.ts
-  src/me/        # profile, password, addresses
+  src/users/     # UsersService: the one reader and writer of app_user
+  src/account/   # /me: profile, password (AccountService)
+  src/addresses/ # /me/addresses
   test/          # Testcontainers integration tests
   nfr/sign-in.nfr.test.ts
 apps/api-gateway/src/

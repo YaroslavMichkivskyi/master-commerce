@@ -6,10 +6,11 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import type { Role, SessionDto, SignInDto, SignUpDto } from '@master-commerce/dto';
-import { and, desc, eq, gt, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, isNotNull, isNull, ne } from 'drizzle-orm';
 import { DB, type Database } from '../db/database.js';
 import { type Executor, pgErrorCode, UNIQUE_VIOLATION } from '../db/errors.js';
-import { appUser, refreshToken } from '../db/schema.js';
+import { refreshToken } from '../db/schema.js';
+import { type UserRow, UsersService } from '../users/users.service.js';
 import { Clock } from './clock.js';
 import { Passwords } from './passwords.js';
 import {
@@ -41,6 +42,7 @@ export class SessionsService {
 
   constructor(
     @Inject(DB) private readonly db: Database,
+    private readonly users: UsersService,
     private readonly passwords: Passwords,
     private readonly accessTokens: AccessTokens,
     private readonly clock: Clock,
@@ -53,20 +55,11 @@ export class SessionsService {
     const now = this.clock.now();
     try {
       return await this.db.transaction(async (tx) => {
-        // The id first: the account is its own author (data-model.md, audit columns).
-        const id = await newId(tx);
-        const [user] = await tx
-          .insert(appUser)
-          .values({
-            id,
-            email: input.email,
-            name: input.name,
-            passwordHash,
-            createdBy: id,
-            updatedBy: id,
-          })
-          .returning();
-        return this.issue(tx, toSessionUser(user!), newFamily(), now);
+        const user = await this.users.create(
+          { email: input.email, name: input.name, passwordHash },
+          tx,
+        );
+        return this.issue(tx, toSessionUser(user), newFamily(), now);
       });
     } catch (error) {
       if (pgErrorCode(error) === UNIQUE_VIOLATION) {
@@ -77,13 +70,13 @@ export class SessionsService {
   }
 
   async signIn(input: SignInDto): Promise<SessionDto> {
-    const [user] = await this.db.select().from(appUser).where(eq(appUser.email, input.email));
+    const user = await this.users.findByEmail(input.email);
     // No account: the dummy hash is verified, so the answer takes the same time.
     const ok = await this.passwords.verify(user?.passwordHash ?? null, input.password);
     if (!user || !ok) throw new UnauthorizedException(WRONG_CREDENTIALS);
     if (this.passwords.needsRehash(user.passwordHash)) {
       const passwordHash = await this.passwords.hash(input.password);
-      await this.db.update(appUser).set({ passwordHash }).where(eq(appUser.id, user.id));
+      await this.users.update(user.id, { passwordHash }, user.id);
     }
     return this.db.transaction((tx) =>
       this.issue(tx, toSessionUser(user), newFamily(), this.clock.now()),
@@ -151,6 +144,32 @@ export class SessionsService {
   }
 
   /**
+   * Ends every sign-in of the user but the one `keepToken` belongs to (a password
+   * change, spec FR-013). A token that is not the user's keeps nothing.
+   */
+  async revokeOtherSignIns(db: Executor, userId: string, keepToken: string): Promise<void> {
+    const [kept] = await db
+      .select({ familyId: refreshToken.familyId })
+      .from(refreshToken)
+      .where(
+        and(
+          eq(refreshToken.tokenHash, refreshTokenHash(keepToken)),
+          eq(refreshToken.userId, userId),
+        ),
+      );
+    await db
+      .update(refreshToken)
+      .set({ revokedAt: this.clock.now() })
+      .where(
+        and(
+          eq(refreshToken.userId, userId),
+          isNull(refreshToken.revokedAt),
+          kept ? ne(refreshToken.familyId, kept.familyId) : undefined,
+        ),
+      );
+  }
+
+  /**
    * The latest retired token of a sign-in, retired less than 30 s ago, may be used
    * again (spec FR-012): two tabs, or an answer lost on the way.
    */
@@ -173,9 +192,8 @@ export class SessionsService {
   }
 
   private async userOf(tx: Executor, id: string): Promise<SessionUser> {
-    const [user] = await tx.select().from(appUser).where(eq(appUser.id, id));
     // The FK keeps every token's user; no account is ever deleted in the MVP.
-    return toSessionUser(user!);
+    return toSessionUser((await this.users.findById(id, tx))!);
   }
 
   /** A new refresh token in the family and an access token with the current role. */
@@ -207,13 +225,8 @@ export class SessionsService {
 type RefreshOutcome =
   { session: SessionDto } | { refused: 'invalid' } | { refused: 'reused'; familyId: string };
 
-function toSessionUser(row: typeof appUser.$inferSelect): SessionUser {
+function toSessionUser(row: UserRow): SessionUser {
   return { id: row.id, email: row.email, name: row.name, role: row.role as Role };
-}
-
-async function newId(tx: Executor): Promise<string> {
-  const { rows } = await tx.execute<{ id: string }>(sql`SELECT uuid_v7() AS id`);
-  return rows[0]!.id;
 }
 
 /** A sign-in's family id; random, nothing is ordered by it. */
