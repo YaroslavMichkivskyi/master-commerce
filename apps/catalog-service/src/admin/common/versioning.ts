@@ -1,37 +1,7 @@
-import {
-  HttpException,
-  HttpStatus,
-  NotFoundException,
-  PreconditionFailedException,
-} from '@nestjs/common';
+import { NotFoundException, PreconditionFailedException } from '@nestjs/common';
 import { and, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { PgColumn, PgTable, PgUpdateSetSource } from 'drizzle-orm/pg-core';
 import type { Executor } from './executor.js';
-
-/** The `ETag` of a version: `"3"` (FR-033, research R-4). */
-export const etag = (version: number): string => `"${version}"`;
-
-/**
- * The version a change is based on, from `If-Match`. Missing → `428`; anything that is
- * not one version (`*`, a list, garbage) matches no version → `412`.
- *
- * A weak `W/"3"` is read as version 3, on purpose: RFC 9110 compares `If-Match` strongly,
- * but a proxy that compresses responses weakens the ETags it passes on, and a client
- * behind it could then never change anything. Our version is exact either way.
- */
-export function expectedVersion(ifMatch: string | undefined): number {
-  if (ifMatch === undefined || ifMatch.trim() === '') {
-    throw new HttpException(
-      'This change needs If-Match with the version you read, e.g. If-Match: "3"',
-      HttpStatus.PRECONDITION_REQUIRED,
-    );
-  }
-  const match = /^\s*(?:W\/)?"([1-9]\d{0,8})"\s*$/.exec(ifMatch);
-  if (!match) {
-    throw new PreconditionFailedException(`If-Match ${ifMatch} matches no version`);
-  }
-  return Number(match[1]);
-}
 
 /** A table with the common columns of an entity. */
 export type VersionedTable = PgTable & {

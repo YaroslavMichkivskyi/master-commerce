@@ -25,9 +25,13 @@ import {
   ReplaceAttributesDto,
   UpdateCategoryDto,
 } from '@master-commerce/dto';
-import { ApiProblemResponses, ApiVersionedWrite, Public } from '@master-commerce/service-core';
+import {
+  ApiProblemResponses,
+  ApiVersionedWrite,
+  expectedVersion,
+  Public,
+} from '@master-commerce/service-core';
 import { AdminApi } from '../common/http.js';
-import { expectedVersion } from '../common/versioning.js';
 import { AdminCategoriesService } from './admin-categories.service.js';
 
 const Id = () => Param('id', new ParseUUIDPipe());

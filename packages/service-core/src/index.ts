@@ -23,6 +23,7 @@ export { httpLoggerOptions, type LogIdentity } from './logging.js';
 export { Metrics, MetricsController } from './metrics/metrics.js';
 export { ApiProblemResponses, ApiVersionedWrite, type DocsInfo, setupOpenApi } from './openapi.js';
 export { SERVICE_CORE_OPTIONS, type ServiceCoreOptions } from './options.js';
+export { EtagInterceptor, etag, expectedVersion } from './versioning.js';
 export { ServiceCoreModule } from './service-core.module.js';
 export {
   correlationHeaders,
