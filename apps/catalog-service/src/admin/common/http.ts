@@ -1,6 +1,10 @@
 import { applyDecorators, UseInterceptors } from '@nestjs/common';
-import { ApiProblemResponses, EtagInterceptor } from '@master-commerce/service-core';
+import { ApiProblemResponses, EtagInterceptor, RequireRole } from '@master-commerce/service-core';
 
-/** The interceptor and the shared answers of an admin controller. */
+/**
+ * An admin controller: the `admin` role only — the user the gateway verified and passed on
+ * (TASK-7, ADR 0026), who is also recorded as the author of each change — with the
+ * `ETag` interceptor and the shared answers.
+ */
 export const AdminApi = () =>
-  applyDecorators(UseInterceptors(EtagInterceptor), ApiProblemResponses(400));
+  applyDecorators(RequireRole('admin'), UseInterceptors(EtagInterceptor), ApiProblemResponses(400));

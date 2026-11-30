@@ -32,13 +32,21 @@ export class AuditedDto {
   @ApiProperty({ format: 'date-time' })
   createdAt!: string;
 
-  @ApiProperty({ format: 'uuid', nullable: true, description: 'null until sign-in exists' })
+  @ApiProperty({
+    format: 'uuid',
+    nullable: true,
+    description: 'The admin who made it; null for rows written without one (seed, data generator)',
+  })
   createdBy!: string | null;
 
   @ApiProperty({ format: 'date-time' })
   updatedAt!: string;
 
-  @ApiProperty({ format: 'uuid', nullable: true, description: 'null until sign-in exists' })
+  @ApiProperty({
+    format: 'uuid',
+    nullable: true,
+    description: 'The admin who made it; null for rows written without one (seed, data generator)',
+  })
   updatedBy!: string | null;
 }
 

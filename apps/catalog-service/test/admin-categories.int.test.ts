@@ -7,10 +7,10 @@ import {
   type CategoryTreeNodeDto,
 } from '@master-commerce/dto';
 import pg from 'pg';
-import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/bootstrap.js';
 import { migrateDatabase } from '../src/db/migrate.js';
+import { asAdmin } from './support/as-admin.js';
 import {
   APP_PASSWORD,
   type CatalogDatabase,
@@ -29,7 +29,7 @@ describe('admin: categories', () => {
   let app: INestApplication;
   let brandId: string;
 
-  const http = () => request(app.getHttpServer() as Server);
+  const http = () => asAdmin(app.getHttpServer() as Server);
   const create = async (slug: string, parentId?: string) =>
     (
       await http()

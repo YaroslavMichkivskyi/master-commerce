@@ -29,17 +29,14 @@ import {
   ApiProblemResponses,
   ApiVersionedWrite,
   expectedVersion,
-  Public,
 } from '@master-commerce/service-core';
 import { AdminApi } from '../common/http.js';
 import { AdminCategoriesService } from './admin-categories.service.js';
 
 const Id = () => Param('id', new ParseUUIDPipe());
 
-// Public until sign-in exists (TASK-7); the gateway is the only door from outside.
 @ApiTags('admin: categories')
 @Controller('admin/categories')
-@Public()
 @AdminApi()
 export class AdminCategoriesController {
   constructor(private readonly categories: AdminCategoriesService) {}

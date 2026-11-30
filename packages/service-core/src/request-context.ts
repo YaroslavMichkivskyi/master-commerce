@@ -48,6 +48,11 @@ export function setRequestUser(user: AuthenticatedUser): void {
   if (store) store.user = user;
 }
 
+/** The verified user of the request being handled, if a guard has set one. */
+export function currentUser(): AuthenticatedUser | undefined {
+  return storage.getStore()?.user;
+}
+
 /**
  * Headers to add to a call to another service: the request id, so it logs the same id
  * (FR-012), and the verified user, if any (ADR 0026). Nothing a client sent is passed on:

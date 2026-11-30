@@ -5,6 +5,10 @@ import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/bootstrap.js';
 import { type CatalogDatabase, startCatalogDatabase } from './support/catalog-database.js';
+import { ADMIN_ID } from './support/as-admin.js';
+
+/** As the gateway sends them for an admin (TASK-7). */
+const ADMIN_HEADERS = { 'x-user-id': ADMIN_ID, 'x-user-role': 'admin' };
 
 // NFR-001 (research R-14): creating or updating a product with specs answers within
 // 50 ms at the median with 100 000 products in the catalog. On demand only:
@@ -27,7 +31,11 @@ describe.skipIf(!process.env.NFR_001)('NFR-001: product writes with 100 000 prod
     const started = performance.now();
     const res = await fetch(`${base}${path}`, {
       method,
-      headers: { 'content-type': 'application/json', ...(ifMatch ? { 'if-match': ifMatch } : {}) },
+      headers: {
+        'content-type': 'application/json',
+        ...ADMIN_HEADERS,
+        ...(ifMatch ? { 'if-match': ifMatch } : {}),
+      },
       body: JSON.stringify(body),
     });
     const json = (await res.json()) as ProductDto;
@@ -50,12 +58,12 @@ describe.skipIf(!process.env.NFR_001)('NFR-001: product writes with 100 000 prod
     base = await app.getUrl();
 
     const leaf = (await (
-      await fetch(`${base}/admin/categories/by-slug/graphics-cards`)
+      await fetch(`${base}/admin/categories/by-slug/graphics-cards`, { headers: ADMIN_HEADERS })
     ).json()) as CategoryDetailDto;
     categoryId = leaf.id;
     const put = await fetch(`${base}/admin/categories/${categoryId}/attributes`, {
       method: 'PUT',
-      headers: { 'content-type': 'application/json', 'if-match': '"1"' },
+      headers: { 'content-type': 'application/json', 'if-match': '"1"', ...ADMIN_HEADERS },
       body: JSON.stringify({
         attributes: [
           { code: 'chipset', name: 'Chipset', type: 'text', required: true, maxLength: 50 },

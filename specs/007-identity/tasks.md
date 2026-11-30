@@ -66,7 +66,7 @@ Nothing is installed on the host: the new tools are npm packages with prebuilt b
 - [X] T011 sign-in limiter (R-5) with trusted `X-Forwarded-For`; unit tests with a fake
   clock: 5 failures → `429` + `Retry-After`, success clears, 50 per address, another
   address unaffected, sweep bounds memory
-- [ ] T012 catalog admin records `X-User-Id` in `created_by` / `updated_by` /
+- [X] T012 catalog admin records `X-User-Id` in `created_by` / `updated_by` /
   `deleted_by` (FR-023); catalog integration tests, one through the gateway with an
   admin token
 

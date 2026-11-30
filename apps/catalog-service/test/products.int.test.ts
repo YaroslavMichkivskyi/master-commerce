@@ -7,10 +7,10 @@ import {
   type ProductDto,
   type ProductPageDto,
 } from '@master-commerce/dto';
-import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/bootstrap.js';
 import { type CatalogDatabase, startCatalogDatabase } from './support/catalog-database.js';
+import { asAdmin } from './support/as-admin.js';
 
 interface Problem {
   detail?: string;
@@ -27,7 +27,7 @@ describe('admin: products', () => {
   let gpus: CategoryDetailDto;
   let components: CategoryDetailDto;
 
-  const http = () => request(app.getHttpServer() as Server);
+  const http = () => asAdmin(app.getHttpServer() as Server);
   const ifMatch = (e: { version: number }) => `"${e.version}"`;
   const SPECS = { chipset: 'GeForce RTX 4060', memory_size: 8, memory_type: 'GDDR6' };
   const input = (n: string, over: object = {}) => ({

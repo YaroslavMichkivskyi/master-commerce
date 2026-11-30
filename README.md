@@ -53,7 +53,9 @@ Every backend service also answers on the same paths
 
 The catalog's admin API — brands, the category tree with the attributes of its
 products, products with their specs — is served by the gateway under
-`/api/v1/admin/catalog/...` (open until sign-in exists). Every change needs the
+`/api/v1/admin/catalog/...`, for admins only: send an admin's access token as
+`Authorization: Bearer …` (an account becomes admin by
+`docker compose run --rm tools pnpm --filter identity-service user:role <email> admin`); each change records the admin who made it. Every change needs the
 version the client read: send the `ETag` of the last answer back as `If-Match`
 ([ADR 0022](docs/adr/0022-service-database-conventions.md)). A walk through it with
 curl: [`specs/004-catalog-model/quickstart.md`](specs/004-catalog-model/quickstart.md).

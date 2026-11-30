@@ -9,9 +9,12 @@
 const catalog = process.argv[2];
 if (!catalog) throw new Error('usage: node e2e/seed.mjs <catalog url>');
 const ADMIN = `${catalog}/admin`;
+// The catalog's admin API takes the admin the gateway would pass on (TASK-7, ADR 0026);
+// a fixed, made-up operator of this throwaway stack.
+const OPERATOR = { 'x-user-id': '00000000-0000-7000-8000-00000000e2e0', 'x-user-role': 'admin' };
 
 async function call(method, path, body, version) {
-  const headers = {};
+  const headers = { ...OPERATOR };
   if (body) headers['content-type'] = 'application/json';
   // A change of an existing entity names the version it is based on (TASK-4 FR-033).
   if (version !== undefined) headers['if-match'] = `"${version}"`;

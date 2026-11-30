@@ -29,6 +29,7 @@ export { ServiceCoreModule } from './service-core.module.js';
 export {
   correlationHeaders,
   currentRequestId,
+  currentUser,
   REQUEST_ID_HEADER,
   requestContext,
   requestIdFrom,
