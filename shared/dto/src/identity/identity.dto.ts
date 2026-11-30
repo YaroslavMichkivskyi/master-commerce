@@ -15,30 +15,23 @@ import {
   type ValidationOptions,
 } from 'class-validator';
 import { Trim } from '../catalog-admin/common.dto.js';
+import {
+  ADDRESS_LINE_MAX,
+  EMAIL_MAX,
+  EU_COUNTRIES,
+  type EuCountry,
+  NAME_MAX,
+  PASSWORD_MAX,
+  PASSWORD_MIN,
+  PHONE_PATTERN,
+  POSTAL_CODE_PATTERN,
+  REFRESH_TOKEN_PATTERN,
+  ROLES,
+  type Role,
+} from './rules.js';
 
-// Contracts of the identity API (specs/007-identity/contracts/http.md).
-
-export const ROLES = ['customer', 'admin'] as const;
-export type Role = (typeof ROLES)[number];
-
-/** Spec FR-003: length only, no composition rules (NIST SP 800-63B). */
-export const PASSWORD_MIN = 8;
-export const PASSWORD_MAX = 128;
-
-/** The EU member states, ISO 3166-1 alpha-2 (spec FR-015). */
-export const EU_COUNTRIES = [
-  'AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'HU',
-  'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK',
-] as const; // prettier-ignore
-export type EuCountry = (typeof EU_COUNTRIES)[number];
-
-export const ADDRESSES_MAX = 10;
-
-/** E.164: `+`, a country code and the number, 8 to 15 digits in all. */
-export const PHONE_PATTERN = /^\+[1-9][0-9]{6,14}$/;
-export const POSTAL_CODE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 -]{1,9}$/;
-/** 32 random bytes in base64url, as identity issues them (research R-3). */
-export const REFRESH_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+// Contracts of the identity API (specs/007-identity/contracts/http.md); the plain rules
+// they validate with are in ./rules.ts.
 
 /** E-mails are stored trimmed and lower-cased (spec FR-001). */
 const NormalizeEmail = (): PropertyDecorator =>
@@ -73,10 +66,10 @@ const NotTheEmail = (options?: ValidationOptions): PropertyDecorator =>
   );
 
 class EmailField {
-  @ApiProperty({ example: 'jan.novak@example.com', maxLength: 254 })
+  @ApiProperty({ example: 'jan.novak@example.com', maxLength: EMAIL_MAX })
   @NormalizeEmail()
   @IsEmail({}, { message: 'email must be an e-mail address' })
-  @MaxLength(254)
+  @MaxLength(EMAIL_MAX)
   email!: string;
 }
 
@@ -94,10 +87,10 @@ export class SignUpDto extends EmailField {
   @NotTheEmail()
   password!: string;
 
-  @ApiProperty({ example: 'Jan Novak', minLength: 1, maxLength: 100 })
+  @ApiProperty({ example: 'Jan Novak', minLength: 1, maxLength: NAME_MAX })
   @Trim()
   @IsString()
-  @Length(1, 100)
+  @Length(1, NAME_MAX)
   name!: string;
 }
 
@@ -160,10 +153,10 @@ export class ProfileDto extends SessionUserDto {
 }
 
 export class UpdateProfileDto {
-  @ApiProperty({ example: 'Jan Novak', minLength: 1, maxLength: 100 })
+  @ApiProperty({ example: 'Jan Novak', minLength: 1, maxLength: NAME_MAX })
   @Trim()
   @IsString()
-  @Length(1, 100)
+  @Length(1, NAME_MAX)
   name!: string;
 }
 
@@ -187,10 +180,10 @@ export class ChangePasswordDto extends RefreshTokenDto {
 
 /** A delivery address as it is written (spec FR-015). */
 export class CreateAddressDto {
-  @ApiProperty({ example: 'Jan Novak', minLength: 1, maxLength: 100 })
+  @ApiProperty({ example: 'Jan Novak', minLength: 1, maxLength: NAME_MAX })
   @Trim()
   @IsString()
-  @Length(1, 100)
+  @Length(1, NAME_MAX)
   fullName!: string;
 
   @ApiProperty({
@@ -206,10 +199,10 @@ export class CreateAddressDto {
   @IsIn(EU_COUNTRIES, { message: 'country must be an EU member state' })
   country!: EuCountry;
 
-  @ApiProperty({ example: 'Ostrava', minLength: 1, maxLength: 100 })
+  @ApiProperty({ example: 'Ostrava', minLength: 1, maxLength: NAME_MAX })
   @Trim()
   @IsString()
-  @Length(1, 100)
+  @Length(1, NAME_MAX)
   city!: string;
 
   @ApiProperty({ example: '702 00', pattern: POSTAL_CODE_PATTERN.source })
@@ -217,13 +210,13 @@ export class CreateAddressDto {
   @Matches(POSTAL_CODE_PATTERN, { message: 'postalCode must be a postal code' })
   postalCode!: string;
 
-  @ApiProperty({ example: 'Nadrazni 1', minLength: 1, maxLength: 200 })
+  @ApiProperty({ example: 'Nadrazni 1', minLength: 1, maxLength: ADDRESS_LINE_MAX })
   @Trim()
   @IsString()
-  @Length(1, 200)
+  @Length(1, ADDRESS_LINE_MAX)
   line1!: string;
 
-  @ApiPropertyOptional({ example: 'Flat 4', maxLength: 200, nullable: true })
+  @ApiPropertyOptional({ example: 'Flat 4', maxLength: ADDRESS_LINE_MAX, nullable: true })
   @Transform(({ value }: { value: unknown }) => {
     // An empty second line is no second line.
     if (typeof value !== 'string') return value;
@@ -232,7 +225,7 @@ export class CreateAddressDto {
   })
   @IsOptional()
   @IsString()
-  @MaxLength(200)
+  @MaxLength(ADDRESS_LINE_MAX)
   line2?: string | null;
 
   @ApiPropertyOptional({

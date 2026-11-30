@@ -26,6 +26,12 @@ const tree = [
 describe('header', () => {
   const html = render(<SiteHeader tree={tree} />);
 
+  it('links the account the same way for everyone: the header is cached HTML (TASK-7 FR-033)', () => {
+    // Two links: one for phones, one from 768 px; neither names a visitor.
+    expect(html.match(/<a[^>]*href="\/account"[^>]*aria-label="Account"/g)).toHaveLength(2);
+    expect(html).not.toMatch(/sign out|signed in/i);
+  });
+
   it('is the banner landmark with a skip link to the content first', () => {
     expect(html).toMatch(/^<header[^>]*><a href="#main"[^>]*>Skip to content<\/a>/);
   });

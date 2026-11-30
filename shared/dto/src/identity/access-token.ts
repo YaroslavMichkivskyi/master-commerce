@@ -1,4 +1,4 @@
-import type { Role } from './identity.dto.js';
+import type { Role } from './rules.js';
 
 // The access token as identity-service issues it and api-gateway checks it (ADR 0026,
 // TASK-7 research R-2): one contract, so the two can never drift apart.

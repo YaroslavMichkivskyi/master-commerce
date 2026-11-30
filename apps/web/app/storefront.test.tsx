@@ -5,6 +5,7 @@ import ErrorPage from './error';
 import BrandPage from './brands/[slug]/page';
 import CategoryPage from './c/[slug]/page';
 import ProductPage from './p/[slug]/page';
+import RootLayout from './layout';
 import HomePage from './page';
 import SearchPage from './search/page';
 
@@ -13,6 +14,18 @@ vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
   useRouter: () => ({ refresh: () => {} }),
 }));
+
+// Next's font loader works only in its build.
+vi.mock('next/font/local', () => ({ default: () => ({ variable: 'font-inter' }) }));
+
+// A catalog page never reads the session (TASK-7 FR-033, ADR 0025): one HTML for everyone.
+// Any read of a cookie or a header while these pages render fails the test.
+vi.mock('next/headers', () => {
+  const refuse = () => {
+    throw new Error('A catalog page read the request (cookies / headers)');
+  };
+  return { cookies: refuse, headers: refuse, draftMode: refuse };
+});
 
 // The storefront pages rendered on the server from a stubbed gateway (TASK-6 FR-030…FR-035).
 
@@ -309,5 +322,13 @@ describe('a product page (FR-033, AC #2)', () => {
       'NEXT_REDIRECT;replace;/p/asus-tuf-6070;308;',
     );
     expect(await thrown(() => product('gone'))).toBe('NEXT_HTTP_ERROR_FALLBACK;404');
+  });
+});
+
+describe('the shell of every page', () => {
+  it('renders from the catalog alone, with the same account link for everyone', async () => {
+    stubGateway({ [`${C}/categories`]: { body: { items: [] } } });
+    const html = render(await RootLayout({ children: <p>page</p> }));
+    expect(html).toContain('href="/account"');
   });
 });

@@ -86,14 +86,21 @@ export function NothingFound({ query, suggestions }: { query: string; suggestion
   );
 }
 
-/** The catalog did not answer (a 5xx); `retry` is the error page's button. */
-export function Unavailable({ retry }: { retry?: ReactNode }) {
+/** A service did not answer (a 5xx); `retry` is the error page's button. */
+export function Unavailable({
+  retry,
+  what = 'The catalog',
+}: {
+  retry?: ReactNode;
+  /** What is unavailable: the catalog, your account. */
+  what?: string;
+}) {
   return (
     <StatePanel
       alert
       heading="h1"
       icon={<BoxIcon />}
-      title="The catalog is unavailable right now"
+      title={`${what} is unavailable right now`}
       actions={retry}
     >
       Please try again in a moment.

@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import config from '../next.config';
+import * as addresses from './account/addresses/page';
+import * as account from './account/page';
+import * as password from './account/password/page';
 import * as brand from './brands/[slug]/page';
 import * as category from './c/[slug]/page';
 import * as product from './p/[slug]/page';
 import * as home from './page';
 import * as search from './search/page';
+import * as signIn from './sign-in/page';
+import * as signUp from './sign-up/page';
 
 // How each page is rendered (ADR 0025). The export is the whole decision, so a change of
 // it must be deliberate: this test fails and points at the ADR.
@@ -23,6 +28,13 @@ describe('rendering strategy (ADR 0025)', () => {
       expect(page.revalidate).toBeUndefined();
       expect(page.dynamic).toBeUndefined();
       expect(page.generateStaticParams).toBeUndefined();
+    }
+  });
+
+  it('renders the account, sign-in and sign-up per request, never indexed (TASK-7 FR-032)', () => {
+    for (const page of [account, password, addresses, signIn, signUp]) {
+      expect(page.dynamic).toBe('force-dynamic');
+      expect(page.metadata.robots).toEqual({ index: false, follow: true });
     }
   });
 

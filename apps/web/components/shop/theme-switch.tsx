@@ -43,7 +43,7 @@ export function ThemeSwitch() {
     <button
       type="button"
       onClick={change}
-      className={buttonClass('ghost', 'icon')}
+      className={buttonClass('header', 'icon')}
       aria-label={`Switch to the ${next} theme`}
       title={`Switch to the ${next} theme`}
     >

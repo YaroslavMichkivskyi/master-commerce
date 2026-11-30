@@ -32,9 +32,12 @@ cart (TASK-9), checkout (TASK-10) and admin panel (TASK-12) will use the same se
   reload. Next.js accepts actions only from the shop's own origin, and `SameSite=Lax`
   keeps the cookies off cross-site posts — together they answer cross-site request
   forgery.
-- `proxy.ts` runs only for `/account/…` (and later the pages that need a session): no
-  access cookie but a refresh cookie → it renews both through the gateway; no session →
-  redirect to `/sign-in?next=<path>`, `next` accepted only as a path of the shop.
+- `proxy.ts` runs only for `/account/…`, `/sign-in` and `/sign-up` (and later the pages
+  that need a session): no access cookie but a refresh cookie → it renews both through
+  the gateway; an account page without a session → redirect to `/sign-in?next=<path>`,
+  `next` accepted only as a path of the shop. Whether a signed-in visitor skips sign-in
+  is decided by the page, which asks identity: a cookie alone (a token of old keys) would
+  loop between sign-in and the account.
 - Catalog pages never read a cookie; the header shows the same "Account" link to
   everyone.
 - The web server forwards the visitor's address to the gateway in `X-Forwarded-For`,

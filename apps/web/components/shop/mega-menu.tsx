@@ -10,7 +10,7 @@ import { CloseIcon, MenuIcon } from '../ui/icons';
 export function MegaMenu({ tree }: { tree: readonly StorefrontCategoryNodeDto[] }) {
   return (
     <details data-menu className="group">
-      <summary className="z-50 inline-flex h-10 items-center gap-2 rounded-md px-3 text-sm font-semibold text-text hover:bg-surface-2 group-open:fixed group-open:top-3 group-open:right-4 group-open:bg-surface md:group-open:static">
+      <summary className="z-50 inline-flex h-10 items-center gap-2 rounded-md px-3 text-sm font-semibold text-on-header hover:bg-header-hover group-open:fixed group-open:top-3 group-open:right-4 group-open:bg-surface group-open:text-text group-open:hover:bg-surface-2 md:group-open:static">
         <MenuIcon className="group-open:hidden" />
         <CloseIcon className="hidden group-open:block" />
         <span className="group-open:hidden">Catalog</span>

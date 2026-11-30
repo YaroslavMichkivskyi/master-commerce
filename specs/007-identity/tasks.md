@@ -74,7 +74,7 @@ Nothing is installed on the host: the new tools are npm packages with prebuilt b
 - [X] T013 `lib/session.ts` (cookies, flags), `lib/identity.ts` (typed gateway calls,
   forwards the client address), `proxy.ts` (renewal, redirects, `next` validation);
   unit tests
-- [ ] T014 pages `/sign-up`, `/sign-in`, `/account`, `/account/password`,
+- [X] T014 pages `/sign-up`, `/sign-in`, `/account`, `/account/password`,
   `/account/addresses`, server actions, forms from `components/ui`; `noindex`,
   `robots.txt` disallow; the header's "Account" link; tests with a stubbed gateway;
   the rendering test proves catalog pages read no cookie; reference screenshots updated

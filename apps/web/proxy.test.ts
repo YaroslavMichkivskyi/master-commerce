@@ -94,12 +94,20 @@ describe('proxy.ts', () => {
     expect(setCookies(res)).toEqual([]);
   });
 
-  it('sends a signed-in visitor from sign-in and sign-up to the account', async () => {
+  it('leaves sign-in and sign-up to their pages, renewing a session found there', async () => {
+    gateway(500);
     for (const path of ['/sign-in', '/sign-up']) {
-      const res = await proxy(request(path, { [ACCESS_COOKIE]: 'a.b.c' }));
-      expect(new URL(res.headers.get('location')!).pathname).toBe('/account');
+      // A cookie alone proves nothing: the page asks identity (no loop on a token of old keys).
+      const withAccess = await proxy(request(path, { [ACCESS_COOKIE]: 'a.b.c' }));
+      expect(withAccess.headers.get('x-middleware-next')).toBe('1');
+      expect((await proxy(request(path))).headers.get('x-middleware-next')).toBe('1');
     }
-    const res = await proxy(request('/sign-in'));
-    expect(res.headers.get('x-middleware-next')).toBe('1');
+    gateway(200, SESSION);
+    const renewed = await proxy(request('/sign-in', { [REFRESH_COOKIE]: 'o'.repeat(43) }));
+    expect(setCookies(renewed).join('\n')).toContain(`${ACCESS_COOKIE}=new.access.token`);
+    gateway(401, { status: 401, detail: 'The session has ended; sign in again' });
+    const refused = await proxy(request('/sign-in', { [REFRESH_COOKIE]: 'o'.repeat(43) }));
+    expect(refused.headers.get('x-middleware-next')).toBe('1');
+    expect(refused.headers.getSetCookie().some((c) => /Max-Age=0/i.test(c))).toBe(true);
   });
 });

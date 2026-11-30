@@ -9,13 +9,15 @@ import {
   sessionCookies,
 } from './lib/session';
 
-// The session at the door of the account pages (ADR 0027, spec FR-031, FR-032), before
-// they render:
+// The session at the door of the account pages and of sign-in / sign-up (ADR 0027, spec
+// FR-031, FR-032), before they render:
 // - an access cookie: on to the page;
 // - only a refresh cookie: renewed through the gateway, both cookies set on the answer
-//   and on the request the page sees; refused → both cleared, off to sign-in;
-// - neither: off to sign-in, coming back to this page afterwards.
-// Sign-in and sign-up send a signed-in visitor to the account instead.
+//   and on the request the page sees; refused → both cleared, an account page goes to
+//   sign-in;
+// - neither: an account page goes to sign-in, coming back to it afterwards.
+// Whether a signed-in visitor skips sign-in is the page's decision: only identity can
+// tell a live token from one of old keys, and a cookie alone would loop between the two.
 // Catalog pages are outside the matcher: they never touch the session.
 
 export const config = { matcher: ['/account/:path*', '/account', '/sign-in', '/sign-up'] };
@@ -46,16 +48,12 @@ function requestWith(request: NextRequest, cookies: SessionCookie[]): Headers {
 }
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
-  const path = request.nextUrl.pathname;
+  const account = isAccount(request.nextUrl.pathname);
   const access = request.cookies.get(ACCESS_COOKIE)?.value;
   const refresh = request.cookies.get(REFRESH_COOKIE)?.value;
 
-  if (!isAccount(path)) {
-    // Sign-in / sign-up: a visitor with a live session has nothing to do there.
-    return access ? NextResponse.redirect(new URL('/account', request.url)) : NextResponse.next();
-  }
   if (access) return NextResponse.next();
-  if (!refresh) return signInFor(request);
+  if (!refresh) return account ? signInFor(request) : NextResponse.next();
 
   const renewed = await identity.refresh(refresh, {
     forwardedFor: request.headers.get('x-forwarded-for'),
@@ -67,7 +65,9 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
       cookies,
     );
   }
-  if (renewed.kind === 'problem') return withCookies(signInFor(request), clearedCookies());
+  if (renewed.kind === 'problem') {
+    return withCookies(account ? signInFor(request) : NextResponse.next(), clearedCookies());
+  }
   // Identity is unavailable: the page renders and says so; the session is kept.
   return NextResponse.next();
 }

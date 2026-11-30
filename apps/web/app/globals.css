@@ -9,6 +9,11 @@
     font-family: var(--font-sans);
     line-height: 1.5;
     -webkit-text-size-adjust: 100%;
+    /* The scrollbar is always there (empty on a short page), so going from a short page to
+     * a long one (sign-in → sign-up) does not shift everything sideways. Not
+     * `scrollbar-gutter: stable`: its empty place shows the page colour beside the dark
+     * header. Overlay scrollbars (phones, macOS) take no room either way. */
+    overflow-y: scroll;
   }
   body {
     min-height: 100dvh;
