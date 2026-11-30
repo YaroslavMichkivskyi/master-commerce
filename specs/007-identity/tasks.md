@@ -71,7 +71,7 @@ Nothing is installed on the host: the new tools are npm packages with prebuilt b
   admin token
 
 ## Phase 6 — Web (FR-030…FR-034, R-6)
-- [ ] T013 `lib/session.ts` (cookies, flags), `lib/identity.ts` (typed gateway calls,
+- [X] T013 `lib/session.ts` (cookies, flags), `lib/identity.ts` (typed gateway calls,
   forwards the client address), `proxy.ts` (renewal, redirects, `next` validation);
   unit tests
 - [ ] T014 pages `/sign-up`, `/sign-in`, `/account`, `/account/password`,

@@ -38,7 +38,10 @@ cart (TASK-9), checkout (TASK-10) and admin panel (TASK-12) will use the same se
 - Catalog pages never read a cookie; the header shows the same "Account" link to
   everyone.
 - The web server forwards the visitor's address to the gateway in `X-Forwarded-For`,
-  so the sign-in limit counts visitors, not the web server.
+  so the sign-in limit counts visitors, not the web server. Next.js sets the header from
+  the socket only when it is absent, so in production the web app must sit behind a
+  proxy that appends the real address (TASK-19, TASK-34); otherwise a visitor could
+  name any address of their own.
 
 Why not `localStorage`: any injected script could read the tokens, and nothing would
 work without JavaScript. Why not Auth.js: a second session layer with its own cookies
