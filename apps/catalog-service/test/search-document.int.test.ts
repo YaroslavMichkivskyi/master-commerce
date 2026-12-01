@@ -4,10 +4,10 @@ import { type INestApplication } from '@nestjs/common';
 import { type BrandDto, type CategoryDetailDto, type ProductDto } from '@master-commerce/dto';
 import { generate, output } from 'datagen';
 import pg from 'pg';
-import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/bootstrap.js';
 import { type CatalogDatabase, startCatalogDatabase } from './support/catalog-database.js';
+import { asAdmin } from './support/as-admin.js';
 
 // The search document of a product, kept by the database (TASK-6 FR-010, research R-4,
 // data-model): written through the admin API as catalog_app, read as the owner.
@@ -19,7 +19,7 @@ describe('product search document', () => {
   let brand: BrandDto;
   let category: CategoryDetailDto;
 
-  const http = () => request(app.getHttpServer() as Server);
+  const http = () => asAdmin(app.getHttpServer() as Server);
   /** The lexemes of a product's document with their weights, e.g. "rtx:1A". */
   const documentOf = async (id: string) =>
     (

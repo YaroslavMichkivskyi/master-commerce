@@ -5,13 +5,13 @@ import { type ProductDto, type ProductPageDto } from '@master-commerce/dto';
 import { DatagenError, generate, output, type Table } from 'datagen';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
-import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { attributesOf, pathTo, toRule } from '../src/admin/categories/tree.js';
 import { validateSpecs } from '../src/admin/specs.js';
 import { createApp } from '../src/bootstrap.js';
 import { type Database } from '../src/db/database.js';
 import { migrateDatabase } from '../src/db/migrate.js';
+import { asAdmin } from './support/as-admin.js';
 import {
   APP_PASSWORD,
   type CatalogDatabase,
@@ -29,7 +29,7 @@ describe('datagen → catalog', () => {
   let owner: pg.Pool;
   let app: INestApplication;
 
-  const http = () => request(app.getHttpServer() as Server);
+  const http = () => asAdmin(app.getHttpServer() as Server);
   const count = async (table: string) =>
     (await owner.query<{ n: number }>(`select count(*)::int as n from ${table}`)).rows[0]!.n;
 

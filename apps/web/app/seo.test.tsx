@@ -144,9 +144,13 @@ describe('robots.txt and the sitemap (FR-042)', () => {
   const file = (name: string) =>
     sitemapFile(new Request('http://localhost/'), { params: Promise.resolve({ file: name }) });
 
-  it('keeps search out and names the sitemap', () => {
+  it('keeps search and the account pages out and names the sitemap', () => {
     expect(robots()).toEqual({
-      rules: { userAgent: '*', allow: '/', disallow: '/search' },
+      rules: {
+        userAgent: '*',
+        allow: '/',
+        disallow: ['/search', '/account', '/sign-in', '/sign-up'],
+      },
       sitemap: 'http://localhost:3000/sitemap.xml',
     });
   });

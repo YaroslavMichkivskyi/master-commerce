@@ -23,9 +23,9 @@ export function stubGateway(answers: Record<string, { status?: number; body: unk
       seen.push({ url, init });
       const answer = answers[url.pathname];
       if (!answer) return Promise.resolve(new Response('{}', { status: 404 }));
-      return Promise.resolve(
-        new Response(JSON.stringify(answer.body), { status: answer.status ?? 200 }),
-      );
+      // A 204 carries no body at all.
+      const text = answer.status === 204 ? null : JSON.stringify(answer.body);
+      return Promise.resolve(new Response(text, { status: answer.status ?? 200 }));
     }),
   );
   return seen;
@@ -44,6 +44,12 @@ export async function thrown(run: () => Promise<unknown>): Promise<string | unde
     throw error;
   }
 }
+
+/**
+ * Where a redirect digest points. In a server action Next answers `303`, elsewhere `307`;
+ * the place is what a test checks.
+ */
+export const redirectedTo = (digest: string | undefined) => digest?.split(';')[2];
 
 export const card = (over: Partial<ProductCardDto> = {}): ProductCardDto => ({
   id: '1',

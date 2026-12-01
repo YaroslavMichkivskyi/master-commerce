@@ -35,6 +35,21 @@
   --color-glow: light-dark(#00b8d9, #2ee6ff);
   --color-lime: light-dark(#5fd300, #b6ff3b);
 
+  /* The site header and the brand panel of sign-in / sign-up: deep indigo in both themes,
+   * so the header stands apart from the page. `header-focus` is the focus ring there: it
+   * holds 3:1 on the indigo and on the light menu that opens from the header. */
+  --color-header: light-dark(#17133f, #17133f);
+  --color-header-hover: light-dark(#2e2873, #2e2873);
+  --color-on-header: light-dark(#ffffff, #ffffff);
+  --color-header-accent: light-dark(#b3a8ff, #b3a8ff);
+  --color-header-focus: light-dark(#8f7fff, #8f7fff);
+
+  /* The brand panel of sign-in / sign-up: a soft violet on the light page, the header's
+   * indigo on the dark one; its drawing uses accent, glow and lime of the same theme. */
+  --color-brand-panel: light-dark(#e4dfff, #17133f);
+  --color-on-brand-panel: light-dark(#0f1222, #ffffff);
+  --color-brand-panel-accent: light-dark(#4a2bd9, #b3a8ff);
+
   /* States. */
   --color-success: light-dark(#087443, #3ee8a0);
   --color-success-soft: light-dark(#dcf7ea, #0f2e22);
@@ -82,6 +97,12 @@
     var(--color-glow) 70%,
     var(--color-lime) 100%
   );
+}
+
+/* Inside the header every focus ring takes the header's colour (the global ring reads
+ * `--color-focus`). */
+@utility header-focus {
+  --color-focus: var(--color-header-focus);
 }
 
 /* Prices and specs: figures of one width, so columns line up. */

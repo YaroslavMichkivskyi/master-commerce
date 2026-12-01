@@ -58,7 +58,9 @@ test.describe('theme', () => {
   });
 });
 
-test('keyboard: skip link first, then logo, catalog, search', async ({ page }, info) => {
+test('keyboard: skip link first, then logo, catalog, search, theme, account', async ({
+  page,
+}, info) => {
   test.skip(info.project.name !== 'desktop', 'once (TC-20, partly)');
   await page.goto('/');
   await page.keyboard.press('Tab');
@@ -72,11 +74,14 @@ test('keyboard: skip link first, then logo, catalog, search', async ({ page }, i
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: /Switch to the/ })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Account' })).toBeFocused();
 });
 
 // Found by the AI review of TASK-36: on a phone the search sits on a second row, so the
-// theme switch of the first row must come before it in the Tab order (WCAG 2.4.3).
-test('keyboard on a phone follows the screen: catalog, theme, then search', async ({
+// theme switch of the first row must come before it in the Tab order, and the account link
+// that ends the second row after it (WCAG 2.4.3).
+test('keyboard on a phone follows the screen: catalog, theme, search, account', async ({
   page,
 }, info) => {
   test.skip(info.project.name !== 'phone', 'the phone layout');
@@ -86,6 +91,9 @@ test('keyboard on a phone follows the screen: catalog, theme, then search', asyn
   await expect(page.getByRole('button', { name: /Switch to the/ })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('searchbox', { name: 'Search products' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Account' })).toBeFocused();
 });
 
 // Found by the AI review of TASK-36: links standing alone are 24 px tall at least (FR-020).

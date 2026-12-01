@@ -5,7 +5,7 @@ import { cx } from './cx';
 // for navigation; both from the same classes. Every size is at least 32 px high, above the
 // 24 px minimum target (FR-020).
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'header';
 export type ButtonSize = 'sm' | 'md' | 'lg' | 'icon';
 
 const VARIANTS: Record<ButtonVariant, string> = {
@@ -13,6 +13,8 @@ const VARIANTS: Record<ButtonVariant, string> = {
   secondary:
     'border border-border-strong bg-surface text-text hover:border-accent hover:bg-accent-soft hover:text-accent',
   ghost: 'text-text hover:bg-surface-2',
+  // A ghost button on the dark header.
+  header: 'text-on-header hover:bg-header-hover',
 };
 
 const SIZES: Record<ButtonSize, string> = {

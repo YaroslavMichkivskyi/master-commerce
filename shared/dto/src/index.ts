@@ -61,3 +61,39 @@ export {
   StorefrontTreeDto,
   SubcategoryDto,
 } from './storefront/storefront.dto.js';
+export {
+  ADDRESS_LINE_MAX,
+  ADDRESSES_MAX,
+  EMAIL_MAX,
+  EU_COUNTRIES,
+  type EuCountry,
+  NAME_MAX,
+  PASSWORD_MAX,
+  PASSWORD_MIN,
+  PHONE_PATTERN,
+  POSTAL_CODE_PATTERN,
+  REFRESH_TOKEN_PATTERN,
+  type Role,
+  ROLES,
+} from './identity/rules.js';
+export {
+  AddressDto,
+  AddressListDto,
+  ChangePasswordDto,
+  CreateAddressDto,
+  ProfileDto,
+  RefreshTokenDto,
+  SessionDto,
+  SessionUserDto,
+  SignInDto,
+  SignUpDto,
+  UpdateAddressDto,
+  UpdateProfileDto,
+} from './identity/identity.dto.js';
+export {
+  ACCESS_TOKEN_ALGORITHM,
+  ACCESS_TOKEN_AUDIENCE,
+  ACCESS_TOKEN_ISSUER,
+  ACCESS_TOKEN_SECONDS,
+  type AccessTokenClaims,
+} from './identity/access-token.js';

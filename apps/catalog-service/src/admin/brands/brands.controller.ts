@@ -25,17 +25,18 @@ import {
   PageQueryDto,
   UpdateBrandDto,
 } from '@master-commerce/dto';
-import { ApiProblemResponses, ApiVersionedWrite, Public } from '@master-commerce/service-core';
+import {
+  ApiProblemResponses,
+  ApiVersionedWrite,
+  expectedVersion,
+} from '@master-commerce/service-core';
 import { AdminApi } from '../common/http.js';
-import { expectedVersion } from '../common/versioning.js';
 import { BrandsService } from './brands.service.js';
 
 const Id = () => Param('id', new ParseUUIDPipe());
 
-// Public until sign-in exists (TASK-7); the gateway is the only door from outside.
 @ApiTags('admin: brands')
 @Controller('admin/brands')
-@Public()
 @AdminApi()
 export class BrandsController {
   constructor(private readonly brands: BrandsService) {}

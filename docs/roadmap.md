@@ -52,7 +52,8 @@ Done in order, the tasks give the MVP, frozen by the `mvp-v1` tag.
 | TASK-7 | identity — sign-up, sign-in, JWT, roles, addresses | speckit-full | 3 |
 | TASK-8 | messaging — `shared/events`, outbox / inbox, RabbitMQ topology | speckit-light | 3 |
 | TASK-9 | cart — guest and user cart, merge on sign-in | speckit-full | 6, 7, 36 |
-| TASK-10 | checkout — orders, statuses, payment stub, `order.placed` | speckit-full | 8, 9 |
+| TASK-41 | db-package — one database package for every service: connection, app-role guard, migrate step, test database | speckit-light | 7 |
+| TASK-10 | checkout — orders, statuses, payment stub, `order.placed` | speckit-full | 8, 9, 41 |
 | TASK-11 | stock-saga — reservation choreography, compensation | speckit-full | 10 |
 | TASK-12 | admin-panel — catalog, prices, stock, orders in the web app | speckit-full | 4, 7, 11, 36 |
 | TASK-13 | observability — Prometheus, Grafana, exporters | speckit-light | 3 |
@@ -92,11 +93,14 @@ MinIO and Mailpit.
 | 0015 | Backlog-only changes committed directly on `dev` as `Update #N` (superseded by 0017) |
 | 0016 | Shared contracts in a top-level `shared/` folder |
 | 0017 | Commit, merge and review conventions: per-commit review, Conventional Commits, merge commits |
-| 0018 | Local stack: infrastructure in Docker Compose, apps on the host |
+| 0018 | Local stack: infrastructure in Docker Compose, apps on the host (superseded by 0028) |
 | 0019 | Test tooling: Vitest everywhere, Testcontainers for integration tests |
 | 0020 | Service core: one library for config, logs, health, metrics, errors, OpenAPI and shutdown |
 | 0021 | The gateway declares each service endpoint it exposes and forwards it |
-| 0022 | Service database conventions: UUIDv7, money in cents, soft delete, versions, cursor paging, least-privilege roles (amended by 0023) |
+| 0022 | Service database conventions: UUIDv7, money in cents, soft delete, versions, cursor paging, least-privilege roles (amended by 0023, 0026) |
 | 0023 | Derived data a database computes from its own rows is kept by triggers |
 | 0024 | Styling: Tailwind CSS v4 with our own components and design tokens |
 | 0025 | Rendering strategy: product pages by ISR, lists per request with a data cache |
+| 0026 | Sessions: Ed25519 access tokens verified in the gateway, rotating refresh tokens, the user passed to services |
+| 0027 | The web session lives in httpOnly cookies set by the Next.js server; forms are server actions |
+| 0028 | The whole development stack runs in Docker; the host needs Docker only |

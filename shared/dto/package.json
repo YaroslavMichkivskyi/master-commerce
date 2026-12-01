@@ -8,6 +8,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./identity-rules": {
+      "types": "./dist/identity/rules.d.ts",
+      "default": "./dist/identity/rules.js"
     }
   },
   "files": [

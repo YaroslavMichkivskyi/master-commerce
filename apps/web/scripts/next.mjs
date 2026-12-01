@@ -11,6 +11,11 @@ if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 const [command = 'dev', ...rest] = process.argv.slice(2);
 const args = [command, ...rest];
 if (command === 'dev' || command === 'start') args.push('--port', process.env.WEB_PORT ?? '3000');
+// In the dev container (ADR 0028) the source is a bind mount that delivers no file events,
+// and Turbopack does not poll: dev runs on webpack, whose watcher polls with
+// WATCHPACK_POLLING. Builds stay on Turbopack.
+const polling = process.env.WATCHPACK_POLLING;
+if (command === 'dev' && polling && polling !== 'false') args.push('--webpack');
 
 const nextBin = createRequire(import.meta.url).resolve('next/dist/bin/next');
 const child = spawn(process.execPath, [nextBin, ...args], { stdio: 'inherit' });

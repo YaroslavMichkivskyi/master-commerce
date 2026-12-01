@@ -11,7 +11,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --dir src",
-    "test:integration": "vitest run --dir test"
+    "test:integration": "vitest run --dir test",
+    "test:nfr": "vitest run --dir nfr --silent=false"
   },
   "dependencies": {
     "@master-commerce/dto": "workspace:*",
@@ -23,6 +24,7 @@
     "@nestjs/terminus": "12.1.0",
     "class-transformer": "0.5.1",
     "class-validator": "0.15.1",
+    "jose": "6.2.18",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2"
   },

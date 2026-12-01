@@ -6,13 +6,13 @@ import { CategoryListDto } from '@master-commerce/dto';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import pg from 'pg';
-import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/bootstrap.js';
 import { createPool } from '../src/db/database.js';
 import { migrateDatabase } from '../src/db/migrate.js';
 import { SEED_CATEGORIES } from '../src/db/seed.js';
 import { APP_PASSWORD, startCatalogDatabase } from './support/catalog-database.js';
+import { asAdmin } from './support/as-admin.js';
 
 interface HealthBody {
   status: string;
@@ -32,7 +32,7 @@ describe('catalog-service against PostgreSQL', () => {
   let containerStopped = false;
   let app: INestApplication;
 
-  const http = () => request(app.getHttpServer() as Server);
+  const http = () => asAdmin(app.getHttpServer() as Server);
 
   beforeAll(async () => {
     const db = await startCatalogDatabase();
@@ -119,7 +119,7 @@ describe('catalog-service against PostgreSQL', () => {
     );
   });
 
-  it('documents every route in OpenAPI, each one public (FR-012, TASK-3 FR-051)', async () => {
+  it('documents every route in OpenAPI: the admin API for admins, the rest public (FR-012, TASK-3 FR-051, TASK-7 FR-021)', async () => {
     const res = await http().get('/docs-json').expect(200);
     const body = res.body as OpenApiBody;
     expect(Object.keys(body.paths).sort()).toEqual([
@@ -154,8 +154,10 @@ describe('catalog-service against PostgreSQL', () => {
     ]);
     expect(body.components.schemas).toHaveProperty('CategoryListDto');
     expect(body.components.schemas).toHaveProperty('ProblemDto');
-    for (const item of Object.values(body.paths)) {
-      for (const op of Object.values(item)) expect(op.security).toEqual([]);
+    for (const [path, item] of Object.entries(body.paths)) {
+      for (const op of Object.values(item)) {
+        expect(op.security, path).toEqual(path.startsWith('/admin/') ? [{ user: [] }] : []);
+      }
     }
   });
 

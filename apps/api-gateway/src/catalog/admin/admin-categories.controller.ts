@@ -16,7 +16,8 @@ import {
 import { ApiProblemResponses, ApiVersionedWrite } from '@master-commerce/service-core';
 import type { Response } from 'express';
 import { CatalogClient } from '../catalog.client.js';
-import { ADMIN_PREFIX, AdminForward, Id, IfMatch, relay, Reply, Slug } from './relay.js';
+import { Id, IfMatch, relay, Reply, Slug } from '../../upstream/relay.js';
+import { ADMIN_PREFIX, AdminForward } from './relay.js';
 
 const base = '/admin/categories';
 

@@ -126,7 +126,8 @@ describe('an endpoint without @Public() (FR-051)', () => {
     const app = await NestFactory.create(UnmarkedModule, { logger: false });
     try {
       expect(() => setupOpenApi(app, INFO)).toThrow(
-        'Endpoints without an auth requirement (mark them @Public()): GET /forgotten',
+        'Endpoints without an auth requirement (mark them @Public(), @SignedIn() or ' +
+          '@RequireRole()): GET /forgotten',
       );
     } finally {
       await app.close();

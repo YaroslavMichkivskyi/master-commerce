@@ -8,13 +8,22 @@ import { ChevronDownIcon } from './icons';
 // No width here: a text field is full width, a select as wide as its options (`cx` only
 // joins classes; of `w-full` and `w-auto` together the later one in Tailwind's CSS wins).
 const FIELD =
-  'h-10 rounded-md border border-border-strong bg-surface px-3 text-base text-text ' +
+  'rounded-md border border-border-strong bg-surface text-base text-text ' +
   'placeholder:text-muted disabled:cursor-not-allowed disabled:opacity-50';
 
-type Props = InputHTMLAttributes<HTMLInputElement> & { label?: ReactNode };
+type Props = InputHTMLAttributes<HTMLInputElement> & {
+  label?: ReactNode;
+  /** 48 px instead of 40: the fields of a form that is the whole page (sign-in). */
+  large?: boolean;
+};
 
-export function Input({ label, className, ...rest }: Props) {
-  const input = <input className={cx(FIELD, 'w-full', className)} {...rest} />;
+export function Input({ label, large = false, className, ...rest }: Props) {
+  const input = (
+    <input
+      className={cx(FIELD, large ? 'h-12 px-4' : 'h-10 px-3', 'w-full', className)}
+      {...rest}
+    />
+  );
   return label ? (
     <label className="flex flex-col gap-1 text-sm font-medium text-text">
       {label}
@@ -38,7 +47,7 @@ export function Select({ className, ...rest }: SelectHTMLAttributes<HTMLSelectEl
           FIELD,
           // `appearance` is set by `.select` in globals.css (a utility would override the
           // customizable list there).
-          'select w-auto cursor-pointer py-0 pr-9 hover:border-accent',
+          'select h-10 w-auto px-3 cursor-pointer py-0 pr-9 hover:border-accent',
           className,
         )}
         {...rest}

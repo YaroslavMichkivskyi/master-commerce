@@ -1,0 +1,10 @@
+{
+  "name": "dev-scripts",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Scripts of the local stack: the preflight of `docker compose up` (the setup service), the local session keys",
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}

@@ -9,7 +9,7 @@ import {
   UpstreamBadResponseError,
   UpstreamProblem,
   UpstreamUnavailableError,
-} from '../src/catalog/upstream.errors.js';
+} from '../src/upstream/upstream.errors.js';
 
 type Behaviour = (res: ServerResponse) => void;
 

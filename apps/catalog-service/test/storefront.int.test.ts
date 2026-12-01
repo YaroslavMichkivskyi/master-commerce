@@ -12,10 +12,10 @@ import {
 } from '@master-commerce/dto';
 import { generate, output } from 'datagen';
 import pg from 'pg';
-import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/bootstrap.js';
 import { type CatalogDatabase, startCatalogDatabase } from './support/catalog-database.js';
+import { asAdmin } from './support/as-admin.js';
 
 // The storefront API on a generated catalog (TASK-6 FR-001…FR-011, R-9a): every answer
 // is checked against a brute-force reading of the same rows.
@@ -40,7 +40,7 @@ describe('storefront API', () => {
   let rows: Row[];
   let categories: { id: string; slug: string; parentId: string | null }[];
 
-  const http = () => request(app.getHttpServer() as Server);
+  const http = () => asAdmin(app.getHttpServer() as Server);
   const list = async (path: string, query: Record<string, string> = {}) =>
     (await http().get(path).query(query).expect(200)).body as ProductListPageDto;
 

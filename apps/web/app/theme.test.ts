@@ -45,6 +45,11 @@ const text: [string, string][] = [
   ['success', 'success-soft'],
   ['danger', 'surface'],
   ['danger', 'danger-soft'],
+  ['on-header', 'header'],
+  ['on-header', 'header-hover'],
+  ['header-accent', 'header'],
+  ['on-brand-panel', 'brand-panel'],
+  ['brand-panel-accent', 'brand-panel'],
 ];
 const ui: [string, string][] = [
   ['border-strong', 'bg'],
@@ -53,6 +58,9 @@ const ui: [string, string][] = [
   ['focus', 'bg'],
   ['focus', 'surface'],
   ['accent', 'surface-2'],
+  // The header's ring, on the header and on the menu that opens from it.
+  ['header-focus', 'header'],
+  ['header-focus', 'surface'],
 ];
 
 describe('theme tokens', () => {

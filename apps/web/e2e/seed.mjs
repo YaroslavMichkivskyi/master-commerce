@@ -1,14 +1,20 @@
-// The edge cases of the visual tests (test-cases.md TC-00), added through the admin API
-// after datagen, so the cases never depend on what the seed happens to produce: a product
-// with a 200-character name, one out of stock, one at €12,999.99, and a live category
-// without products. Run by scripts/visual.mjs: `node e2e/seed.mjs <gateway url>`.
+// The edge cases of the visual tests (test-cases.md TC-00), added through the catalog's
+// admin API after datagen, so the cases never depend on what the seed happens to produce:
+// a product with a 200-character name, one out of stock, one at €12,999.99, and a live
+// category without products. Run by the `seed` service of e2e/compose.yaml:
+// `node e2e/seed.mjs <catalog url>`. It talks to catalog-service inside the stack, as an
+// operator would: the gateway's admin door needs an admin's access token (TASK-7), and
+// nothing in this stack issues tokens.
 
-const gateway = process.argv[2];
-if (!gateway) throw new Error('usage: node e2e/seed.mjs <gateway url>');
-const ADMIN = `${gateway}/api/v1/admin/catalog`;
+const catalog = process.argv[2];
+if (!catalog) throw new Error('usage: node e2e/seed.mjs <catalog url>');
+const ADMIN = `${catalog}/admin`;
+// The catalog's admin API takes the admin the gateway would pass on (TASK-7, ADR 0026);
+// a fixed, made-up operator of this throwaway stack.
+const OPERATOR = { 'x-user-id': '00000000-0000-7000-8000-00000000e2e0', 'x-user-role': 'admin' };
 
 async function call(method, path, body, version) {
-  const headers = {};
+  const headers = { ...OPERATOR };
   if (body) headers['content-type'] = 'application/json';
   // A change of an existing entity names the version it is based on (TASK-4 FR-033).
   if (version !== undefined) headers['if-match'] = `"${version}"`;

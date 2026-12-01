@@ -78,7 +78,9 @@ test.describe('extreme widths', () => {
     await page.setViewportSize({ width: 2560, height: 1200 });
     await page.goto('/c/graphics-cards');
     const main = await page.locator('main').boundingBox();
+    // Centred in the visible width: the scrollbar's place is kept (globals.css).
+    const width = await page.evaluate(() => document.body.getBoundingClientRect().width);
     expect(main!.width).toBeLessThanOrEqual(1440);
-    expect(Math.abs(main!.x - (2560 - main!.x - main!.width))).toBeLessThanOrEqual(2);
+    expect(Math.abs(main!.x - (width - main!.x - main!.width))).toBeLessThanOrEqual(2);
   });
 });

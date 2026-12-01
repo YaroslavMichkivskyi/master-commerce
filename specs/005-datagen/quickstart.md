@@ -1,5 +1,10 @@
 # Quickstart: validate the data generator
 
+> Since ADR 0028 (TASK-7) the whole stack runs in Docker: read `pnpm dev` below as
+> `docker compose up`, `pnpm stop` / `pnpm reset` as `docker compose down` /
+> `docker compose down -v`, and run other `pnpm …` commands as
+> `docker compose run --rm tools pnpm …` (README).
+
 ## Prerequisites
 - The stack runs as before (`specs/004-catalog-model/quickstart.md`); the catalog
   database is migrated (`pnpm dev` does it, or `pnpm --filter catalog-service

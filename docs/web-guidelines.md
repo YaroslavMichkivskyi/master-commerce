@@ -14,6 +14,7 @@ that breaks a rule changes this file and its ADR in the same PR.
 | Category, brand with filters, sort or page; search | per request | none |
 | Home | per request | catalog answers, 5 minutes |
 | Not-found | built once | — |
+| Sign-in, sign-up, `/account/…` | per request (`force-dynamic`), `noindex` | none: `Cache-Control: no-store` |
 | `robots.txt`, sitemaps | per request | sitemap index and pages file: 5 minutes |
 
 - Decided in ADR [0025](adr/0025-rendering-strategy.md) (amends ADR
@@ -34,7 +35,10 @@ that breaks a rule changes this file and its ADR in the same PR.
   `apps/web/next.config.ts`, an LRU of 50 MB): any address, a made-up one too, makes a
   cache entry, and a disk cache would grow without end.
 - No cookie or header is read while rendering a catalog page: one HTML for everyone keeps
-  ISR and the data cache working. Per-visitor state (the theme) lives in the browser.
+  ISR and the data cache working. Per-visitor state (the theme) lives in the browser; the
+  header shows the same "Account" link to everyone. Only the account pages and sign-in /
+  sign-up read the session, through `apps/web/lib/account.ts`
+  (`app/storefront.test.tsx` fails if a catalog page reads the request).
 - Prices and stock on a cached page may be up to 5 minutes old. On-demand revalidation
   when they change is TASK-18 (on the events of TASK-8 and TASK-11); cart and checkout re-check stock
   themselves before an order (TASK-9, TASK-10).
@@ -44,13 +48,32 @@ that breaks a rule changes this file and its ADR in the same PR.
 - A component is a server component unless it needs the browser. Client components
   (`'use client'`) are islands that only add behaviour to HTML that already works:
   `ThemeSwitch`, `MenuEnhancer`, `FilterPanelEnhancer`, `AutoSubmit`
-  (`apps/web/components/shop/`).
+  (`apps/web/components/shop/`); `ActionForm` / `Field` / `Submit` and `AccountNav`
+  (`apps/web/components/account/`).
 - **Everything works without JavaScript**: filters are links, ranges and the sort are
   GET forms (the sort's "Apply" button is in `<noscript>`), the catalog menu and the phone
-  filter panel are `<details>`, search is a GET form. With JavaScript the islands add
-  `Escape`, outside click, focus handling, a modal panel, applying the sort on pick.
+  filter panel are `<details>`, search is a GET form, the account forms are server actions
+  (a plain POST without JavaScript). With JavaScript the islands add `Escape`, outside
+  click, focus handling, a modal panel, applying the sort on pick, forms that answer
+  without a reload, the show-password button. A control that needs JavaScript is
+  rendered only once the page is hydrated, in a place kept for it.
 - Every state of a list lives in the address (`apps/web/lib/query.ts`): a filter change
   goes back to page 1; the links of chips, facets and pages keep the rest of the query.
+
+## Account pages and the session (TASK-7)
+
+- Decided in ADR [0027](adr/0027-web-session-in-httponly-cookies.md): the access and
+  refresh tokens are httpOnly cookies (`mc_at`, `mc_rt`) set by the shop's server; no
+  token ever reaches a browser script.
+- Every form that changes state is a server action (`apps/web/lib/actions/`) built on
+  `ActionForm`: it answers with a message, errors per field (named as the API names them)
+  and what was typed — never a password. A refused token sends to sign-in with `next`,
+  which comes back to the same page; `next` is accepted only as a path of the shop.
+- `proxy.ts` renews an expired access token for `/account/…`, `/sign-in` and `/sign-up`
+  only; whether a signed-in visitor skips sign-in is decided by the page, which asks
+  identity.
+- Rules shared with identity (lengths, the EU countries, the address limit) come from
+  `@master-commerce/dto/identity-rules` — plain values, never the DTO classes.
 
 ## Budgets
 
@@ -99,6 +122,9 @@ mounts.
 - Theme: the device's on the first visit, stored in `localStorage` and kept; the header
   switch toggles light / dark (`lib/theme.ts`, an inline head script, so no frame of the
   other theme). Without JavaScript the device's theme applies.
+- The header is a dark indigo band in both themes (`--color-header*` tokens; inside it the
+  focus ring is `--color-header-focus`, the `header-focus` utility). The scrollbar is
+  always shown, so pages of different heights do not shift sideways.
 - Build from the primitives in `apps/web/components/ui/` (button, fields, select, badge,
   price, checkbox, placeholder, icons) and the shop parts in
   `apps/web/components/shop/`. A new component: tokens only; its states (hover, focus,
@@ -109,12 +135,13 @@ mounts.
 
 | What | Where | Run |
 |---|---|---|
-| Unit and render tests (Vitest, server rendering) | `apps/web/**/*.test.ts(x)` | `pnpm --filter web test` |
-| Visual (screenshots at phone 390, tablet 768, desktop 1280; dark for home, category, product), axe, no-JS, budgets | `apps/web/e2e/` | `pnpm --filter web test:visual` (Docker only); CI `web-visual.yml` on PRs that touch the apps, shared packages, the data generator or dependencies |
+| Unit and render tests (Vitest, server rendering) | `apps/web/**/*.test.ts(x)` | `docker compose run --rm tools pnpm --filter web test` |
+| Visual (screenshots at phone 390, tablet 768, desktop 1280; dark for home, category, product, sign-up), axe, no-JS, budgets; the account journey with and without JavaScript and a forged action | `apps/web/e2e/` | `docker compose -f apps/web/e2e/compose.yaml run --rm --build tests` (README); CI `web-visual.yml` on PRs that touch the apps, shared packages, the data generator or dependencies |
 
-The visual tests run wholly in Docker (`apps/web/e2e/compose.yaml`): their own Postgres,
-the generated catalog plus edge cases (`e2e/seed.mjs`), the services, the shop, and
+The visual tests run wholly in Docker (`apps/web/e2e/compose.yaml`): their own Postgres
+databases, the generated catalog plus edge cases (`e2e/seed.mjs`), the services
+(identity with a key pair made for the run), the shop, and
 Chromium in the official Playwright image, so screenshots are the same on every machine.
-A deliberate visual change: `pnpm --filter web test:visual --update`, review the changed
+A deliberate visual change: the same command with `--update-snapshots`, review the changed
 PNGs in the diff, commit them with the change. Cases and their numbers:
 `specs/036-web-design/test-cases.md`.

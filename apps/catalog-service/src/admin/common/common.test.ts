@@ -1,38 +1,7 @@
-import { ConflictException, type HttpException, PreconditionFailedException } from '@nestjs/common';
+import { ConflictException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
 import { conflictOnUnique, pgErrorCode } from './executor.js';
 import { toPage } from './paging.js';
-import { etag, expectedVersion } from './versioning.js';
-
-describe('If-Match (FR-033)', () => {
-  it.each([
-    ['"3"', 3],
-    [' "12" ', 12],
-    ['W/"7"', 7],
-  ])('reads %j as version %i', (header, version) => {
-    expect(expectedVersion(header)).toBe(version);
-  });
-
-  it.each([undefined, '', '  '])('answers 428 for %j', (header) => {
-    try {
-      expectedVersion(header);
-      expect.unreachable();
-    } catch (error) {
-      expect((error as HttpException).getStatus()).toBe(428);
-    }
-  });
-
-  it.each(['*', '3', '"0"', '"-1"', '"3", "4"', '"abc"', '"1234567890"'])(
-    'answers 412 for %j: it matches no version',
-    (header) => {
-      expect(() => expectedVersion(header)).toThrow(PreconditionFailedException);
-    },
-  );
-
-  it('writes the ETag a later If-Match is read from', () => {
-    expect(expectedVersion(etag(42))).toBe(42);
-  });
-});
 
 describe('toPage (FR-034)', () => {
   const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `id-${i}` }));

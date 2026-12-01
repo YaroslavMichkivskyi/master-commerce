@@ -16,6 +16,7 @@ import type {
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { DB, type Database } from '../../db/database.js';
 import { category, categoryAttribute, type CategoryRow } from '../../db/schema.js';
+import { actorId, authored } from '../common/audit.js';
 import { conflictOnUnique, type Executor } from '../common/executor.js';
 import { assertSlugFree, changeSlug, entityOfFormerSlug } from '../common/slugs.js';
 import { updateVersioned } from '../common/versioning.js';
@@ -123,6 +124,7 @@ export class AdminCategoriesService {
               slug: input.slug,
               sortOrder: input.sortOrder ?? 0,
               parentId: input.parentId ?? null,
+              ...authored(),
             })
             .returning(),
         taken(input.slug),
@@ -249,18 +251,29 @@ export class AdminCategoriesService {
         if (kept.has(old.code)) continue;
         await tx
           .update(categoryAttribute)
-          .set({ deletedAt: sql`now()`, updatedAt: sql`now()`, version: sql`version + 1` })
+          .set({
+            deletedAt: sql`now()`,
+            deletedBy: actorId(),
+            updatedAt: sql`now()`,
+            updatedBy: actorId(),
+            version: sql`version + 1`,
+          })
           .where(eq(categoryAttribute.id, old.id));
       }
       for (const attribute of attributes) {
         const columns = columnsOf(attribute);
         const old = byCode.get(attribute.code);
         if (!old) {
-          await tx.insert(categoryAttribute).values({ ...columns, categoryId: id });
+          await tx.insert(categoryAttribute).values({ ...columns, categoryId: id, ...authored() });
         } else if (changed(old, columns)) {
           await tx
             .update(categoryAttribute)
-            .set({ ...columns, updatedAt: sql`now()`, version: sql`version + 1` })
+            .set({
+              ...columns,
+              updatedAt: sql`now()`,
+              updatedBy: actorId(),
+              version: sql`version + 1`,
+            })
             .where(eq(categoryAttribute.id, old.id));
         }
       }

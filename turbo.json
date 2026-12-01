@@ -1,7 +1,14 @@
 {
   "$schema": "./node_modules/turbo/schema.json",
   "globalDependencies": ["tsconfig.base.json", "eslint.config.mjs"],
-  "globalPassThroughEnv": ["DOCKER_HOST", "TESTCONTAINERS_*", "*_PORT", "*_URL", "CI"],
+  "globalPassThroughEnv": [
+    "DOCKER_HOST",
+    "TESTCONTAINERS_*",
+    "*_PORT",
+    "*_URL",
+    "CI",
+    "WATCHPACK_POLLING"
+  ],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],

@@ -1,36 +1,21 @@
-import {
-  Controller,
-  Get,
-  NotFoundException,
-  Param,
-  type PipeTransform,
-  Query,
-} from '@nestjs/common';
+import { Controller, Get, NotFoundException, Param, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import {
   ProductCardListDto,
   ProductListPageDto,
   SitemapDto,
   SitemapPartDto,
-  SLUG_PATTERN,
   STOREFRONT_SORTS,
   StorefrontProductDto,
   StorefrontTreeDto,
 } from '@master-commerce/dto';
 import { ApiProblemResponses, Public } from '@master-commerce/service-core';
 import type { Response } from 'express';
-import { relay, Reply } from './admin/relay.js';
+import { relay, Reply, Slug } from '../upstream/relay.js';
 import { CatalogClient } from './catalog.client.js';
 
-/** A slug in the path, checked before it goes into the catalog's path; else `404`. */
-class SlugPipe implements PipeTransform<string, string> {
-  transform(value: string): string {
-    if (value.length > 100 || !SLUG_PATTERN.test(value))
-      throw new NotFoundException('No such page');
-    return value;
-  }
-}
-const Slug = () => Param('slug', new SlugPipe());
+/** A slug in the path; a malformed one is no page of the shop: `404`. */
+const PageSlug = () => Slug('not-found');
 
 const LIST_DOC =
   'Also one parameter per filterable attribute of the category, by its code: values ' +
@@ -89,7 +74,7 @@ export class StorefrontController {
   @ApiOkResponse({ type: ProductListPageDto })
   @ApiProblemResponses(404)
   async category(
-    @Slug() slug: string,
+    @PageSlug() slug: string,
     @Query() query: Record<string, unknown>,
     @Reply() res: Response,
   ): Promise<ProductListPageDto> {
@@ -106,7 +91,7 @@ export class StorefrontController {
   @ApiOkResponse({ type: ProductListPageDto })
   @ApiProblemResponses(404)
   async brand(
-    @Slug() slug: string,
+    @PageSlug() slug: string,
     @Query() query: Record<string, unknown>,
     @Reply() res: Response,
   ): Promise<ProductListPageDto> {
@@ -133,7 +118,7 @@ export class StorefrontController {
   @ApiOperation({ summary: 'A published product by its current or a former slug' })
   @ApiOkResponse({ type: StorefrontProductDto, description: 'The body has the current slug' })
   @ApiProblemResponses(404)
-  async product(@Slug() slug: string, @Reply() res: Response): Promise<StorefrontProductDto> {
+  async product(@PageSlug() slug: string, @Reply() res: Response): Promise<StorefrontProductDto> {
     return relay(res, await this.catalog.forward('GET', { path: `${base}/products/${slug}` }));
   }
 

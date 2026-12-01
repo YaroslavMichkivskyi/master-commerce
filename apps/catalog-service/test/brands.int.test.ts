@@ -3,10 +3,10 @@ import { type Server } from 'node:http';
 import { type INestApplication } from '@nestjs/common';
 import { type BrandDto, type BrandPageDto } from '@master-commerce/dto';
 import pg from 'pg';
-import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/bootstrap.js';
 import { type CatalogDatabase, startCatalogDatabase } from './support/catalog-database.js';
+import { ADMIN_ID, asAdmin } from './support/as-admin.js';
 
 interface Problem {
   status: number;
@@ -20,7 +20,7 @@ describe('admin: brands', () => {
   let database: CatalogDatabase;
   let app: INestApplication;
 
-  const http = () => request(app.getHttpServer() as Server);
+  const http = () => asAdmin(app.getHttpServer() as Server);
   const create = async (slug: string, name = slug.toUpperCase()) =>
     (await http().post('/admin/brands').send({ name, slug }).expect(201)).body as BrandDto;
   const patch = (b: BrandDto, body: object) =>
@@ -44,7 +44,7 @@ describe('admin: brands', () => {
       .send({ name: '  ASUS ', slug: 'asus' })
       .expect(201);
     const body = res.body as BrandDto;
-    expect(body).toMatchObject({ name: 'ASUS', slug: 'asus', version: 1, createdBy: null });
+    expect(body).toMatchObject({ name: 'ASUS', slug: 'asus', version: 1, createdBy: ADMIN_ID });
     expect(res.headers.etag).toBe('"1"');
 
     const read = await http().get(`/admin/brands/${body.id}`).expect(200);

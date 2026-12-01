@@ -1,5 +1,6 @@
 import { type DynamicModule, Global, Module } from '@nestjs/common';
-import { APP_FILTER } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { UserHeadersGuard } from './auth.js';
 import { TerminusModule } from '@nestjs/terminus';
 import { LoggerModule } from 'nestjs-pino';
 import { type BaseEnv, ENV, loadEnv } from './env.js';
@@ -51,6 +52,10 @@ export class ServiceCoreModule {
         Lifecycle,
         { provide: Metrics, useFactory: () => new Metrics(options.service) },
         { provide: APP_FILTER, useClass: ProblemFilter },
+        // A service trusts the user the gateway passed on; the gateway checks tokens itself.
+        ...(options.userAuth === 'bearer'
+          ? []
+          : [{ provide: APP_GUARD, useClass: UserHeadersGuard }]),
       ],
       exports: [SERVICE_CORE_OPTIONS, ENV, options.env, Lifecycle, Metrics],
     };

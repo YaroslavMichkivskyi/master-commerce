@@ -1,4 +1,5 @@
-# Added only by `test:visual --serve`: the two shops of the visual-test stack on the host's
+# Added only by `-f compose.serve.yaml` (`docker compose -f compose.yaml -f compose.serve.yaml
+# up --wait web web-dead`): the two shops of the visual-test stack on the host's
 # loopback, for Lighthouse and a look by hand (quickstart.md). The tests never need it.
 services:
   web:

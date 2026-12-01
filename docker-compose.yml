@@ -1,18 +1,104 @@
-# Local infrastructure only; the apps run on the host with hot reload (ADR 0018).
-# Ports and credentials come from `.env` (copied from `.env.example` by `pnpm dev`).
+# The whole development stack (ADR 0028): the infrastructure and the apps, nothing on the
+# host but Docker. `docker compose up -d --wait` starts it; commands run in `tools`:
+#   docker compose run --rm tools pnpm test
+# Ports and credentials come from `.env` (made from `.env.example` by the `setup` service);
+# the defaults below are the same local-only values.
 name: master-commerce
+
+# The source is bind-mounted, so what the tools write (lockfile, migrations, screenshots,
+# formatting) lands in the working tree. Every node_modules is a volume, built for Linux:
+# the host's own (if any) is never seen. tools/scripts/volumes.test.mjs checks that every
+# workspace package is listed here.
+x-repo: &repo
+  - .:/repo
+  - pnpm-store:/pnpm-store
+  - nm-root:/repo/node_modules
+  - nm-web:/repo/apps/web/node_modules
+  - nm-api-gateway:/repo/apps/api-gateway/node_modules
+  - nm-catalog-service:/repo/apps/catalog-service/node_modules
+  - nm-identity-service:/repo/apps/identity-service/node_modules
+  - nm-dto:/repo/shared/dto/node_modules
+  - nm-service-core:/repo/packages/service-core/node_modules
+  - nm-datagen:/repo/tools/datagen/node_modules
+  - nm-dev-scripts:/repo/tools/scripts/node_modules
+  - web-next:/repo/apps/web/.next
+
+# The same, with the host's Docker: for the port check of `setup` and Testcontainers.
+x-repo-docker: &repo-docker
+  - .:/repo
+  - pnpm-store:/pnpm-store
+  - nm-root:/repo/node_modules
+  - nm-web:/repo/apps/web/node_modules
+  - nm-api-gateway:/repo/apps/api-gateway/node_modules
+  - nm-catalog-service:/repo/apps/catalog-service/node_modules
+  - nm-identity-service:/repo/apps/identity-service/node_modules
+  - nm-dto:/repo/shared/dto/node_modules
+  - nm-service-core:/repo/packages/service-core/node_modules
+  - nm-datagen:/repo/tools/datagen/node_modules
+  - nm-dev-scripts:/repo/tools/scripts/node_modules
+  - web-next:/repo/apps/web/.next
+  - /var/run/docker.sock:/var/run/docker.sock
+
+x-node: &node
+  build:
+    context: tools/docker
+    dockerfile: dev.Dockerfile
+  image: master-commerce-dev
+  init: true
+  volumes: *repo
+  extra_hosts:
+    # Docker Desktop has the name already; on Linux it needs this entry.
+    - 'host.docker.internal:host-gateway'
+
+# What the apps and the tools read beyond `.env`: the addresses inside the Compose network.
+x-app-env: &app-env
+  CATALOG_SERVICE_URL: http://catalog-service:${CATALOG_PORT:-3002}
+  IDENTITY_SERVICE_URL: http://identity-service:${IDENTITY_PORT:-3003}
+  # The shop's container calls the gateway on the shop's behalf, from the Compose network.
+  GATEWAY_TRUSTED_PROXIES: loopback,uniquelocal
+  GATEWAY_URL: http://api-gateway:${GATEWAY_PORT:-3001}
+  CATALOG_DATABASE_URL: postgres://catalog_app:${CATALOG_APP_PASSWORD:-catalog_app_local}@postgres-catalog:5432/catalog
+  CATALOG_MIGRATION_URL: postgres://${CATALOG_DB_USER:-catalog}:${CATALOG_DB_PASSWORD:-catalog_local}@postgres-catalog:5432/catalog
+  IDENTITY_DATABASE_URL: postgres://identity_app:${IDENTITY_APP_PASSWORD:-identity_app_local}@postgres-identity:5432/identity
+  IDENTITY_MIGRATION_URL: postgres://${IDENTITY_DB_USER:-identity}:${IDENTITY_DB_PASSWORD:-identity_local}@postgres-identity:5432/identity
 
 x-postgres: &postgres
   image: postgres:17.11-alpine
   restart: unless-stopped
   mem_limit: 256m
+  depends_on:
+    setup: { condition: service_completed_successfully }
   healthcheck:
     test: ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
     interval: 2s
     timeout: 3s
     retries: 30
 
+# An app container: the dev image, restarted on a crash, the addresses of the network.
+x-app: &app
+  <<: *node
+  restart: unless-stopped
+  environment: *app-env
+
+# How the app containers report ready (tools/docker/healthcheck.mjs).
+x-app-health: &app-health
+  interval: 5s
+  timeout: 60s
+  start_period: 10m
+  start_interval: 2s
+  retries: 3
+
 services:
+  # One-shot, before everything: `.env` and the local session keys, the port check, then
+  # the packages for Linux (tools/scripts/preflight.mjs). Fast when nothing changed.
+  setup:
+    <<: *node
+    volumes: *repo-docker
+    command:
+      - sh
+      - -c
+      - node tools/scripts/preflight.mjs && pnpm install --frozen-lockfile --config.confirmModulesPurge=false
+
   postgres-identity:
     <<: *postgres
     environment:
@@ -50,6 +136,8 @@ services:
     image: rabbitmq:4.3.7-management-alpine
     restart: unless-stopped
     mem_limit: 384m
+    depends_on:
+      setup: { condition: service_completed_successfully }
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-shop}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-shop_local}
@@ -64,8 +152,132 @@ services:
       timeout: 10s
       retries: 30
 
+  # The shared packages (shared/dto, packages/service-core), built once and rebuilt on
+  # change, for every app below; one watcher, so no two containers write the same dist/.
+  shared:
+    <<: *node
+    restart: unless-stopped
+    mem_limit: 768m
+    depends_on:
+      setup: { condition: service_completed_successfully }
+    command:
+      - sh
+      - -c
+      - >-
+        pnpm turbo run build --filter=@master-commerce/dto --filter=@master-commerce/service-core &&
+        exec pnpm --parallel --filter=@master-commerce/dto --filter=@master-commerce/service-core dev
+    healthcheck:
+      test: ['CMD', 'node', 'tools/docker/healthcheck.mjs', 'built']
+      <<: *app-health
+
+  # Each app in its own container with hot reload: its own logs, restart and health; they
+  # reach each other by service name, as on a server. A service migrates its database
+  # with the owner role first.
+  catalog-service:
+    <<: *app
+    mem_limit: 768m
+    depends_on:
+      shared: { condition: service_healthy }
+      postgres-catalog: { condition: service_healthy }
+    command:
+      - sh
+      - -c
+      - >-
+        pnpm --filter catalog-service build && pnpm --filter catalog-service db:migrate &&
+        exec pnpm --filter catalog-service dev
+    ports: ['127.0.0.1:${CATALOG_PORT:-3002}:${CATALOG_PORT:-3002}']
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          'tools/docker/healthcheck.mjs',
+          'http://localhost:${CATALOG_PORT:-3002}/health/live',
+        ]
+      <<: *app-health
+
+  identity-service:
+    <<: *app
+    mem_limit: 768m
+    depends_on:
+      shared: { condition: service_healthy }
+      postgres-identity: { condition: service_healthy }
+    command:
+      - sh
+      - -c
+      - >-
+        pnpm --filter identity-service build && pnpm --filter identity-service db:migrate &&
+        exec pnpm --filter identity-service dev
+    ports: ['127.0.0.1:${IDENTITY_PORT:-3003}:${IDENTITY_PORT:-3003}']
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          'tools/docker/healthcheck.mjs',
+          'http://localhost:${IDENTITY_PORT:-3003}/health/live',
+        ]
+      <<: *app-health
+
+  api-gateway:
+    <<: *app
+    mem_limit: 768m
+    depends_on:
+      shared: { condition: service_healthy }
+      catalog-service: { condition: service_healthy }
+      identity-service: { condition: service_healthy }
+    command: ['pnpm', '--filter', 'api-gateway', 'dev']
+    ports: ['127.0.0.1:${GATEWAY_PORT:-3001}:${GATEWAY_PORT:-3001}']
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          'tools/docker/healthcheck.mjs',
+          'http://localhost:${GATEWAY_PORT:-3001}/health/live',
+        ]
+      <<: *app-health
+
+  web:
+    <<: *app
+    mem_limit: 2g
+    depends_on:
+      shared: { condition: service_healthy }
+      api-gateway: { condition: service_healthy }
+    command: ['pnpm', '--filter', 'web', 'dev']
+    ports: ['127.0.0.1:${WEB_PORT:-3000}:${WEB_PORT:-3000}']
+    healthcheck:
+      # The shop compiles a page on its first request, so the first check may take a while.
+      test: ['CMD', 'node', 'tools/docker/healthcheck.mjs', 'http://localhost:${WEB_PORT:-3000}/']
+      <<: *app-health
+
+  # Every command: `docker compose run --rm tools pnpm <script>`. Integration tests start
+  # their own databases through the host's Docker (Testcontainers).
+  tools:
+    <<: *node
+    profiles: [tools]
+    environment:
+      <<: *app-env
+      TESTCONTAINERS_HOST_OVERRIDE: host.docker.internal
+      TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE: /var/run/docker.sock
+    volumes: *repo-docker
+    depends_on:
+      setup: { condition: service_completed_successfully }
+    command: ['bash']
+
 volumes:
   identity-data:
   catalog-data:
   orders-data:
   rabbitmq-data:
+  pnpm-store:
+  web-next:
+  nm-root:
+  nm-web:
+  nm-api-gateway:
+  nm-catalog-service:
+  nm-identity-service:
+  nm-dto:
+  nm-service-core:
+  nm-datagen:
+  nm-dev-scripts:

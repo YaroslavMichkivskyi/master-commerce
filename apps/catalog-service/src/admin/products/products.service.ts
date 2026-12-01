@@ -16,6 +16,7 @@ import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import { DB, type Database } from '../../db/database.js';
 import { brand, product, type ProductRow } from '../../db/schema.js';
 import { attributesOf, liveChildCount, lockLivePath, toRule } from '../categories/tree.js';
+import { authored } from '../common/audit.js';
 import { conflictOnUnique, type Executor } from '../common/executor.js';
 import { type Page, pageWindow, toPage } from '../common/paging.js';
 import { assertSlugFree, changeSlug, entityOfFormerSlug } from '../common/slugs.js';
@@ -92,6 +93,7 @@ export class ProductsService {
               priceCents: input.priceCents,
               stock: input.stock ?? 0,
               specs: input.specs,
+              ...authored(),
             })
             .returning(),
         taken(input.slug, input.sku),

@@ -5,6 +5,7 @@ import { type INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/bootstrap.js';
+import { bearer, USER_ID } from './support/tokens.js';
 
 // The admin API of the gateway against a stub catalog-service on a real socket
 // (FR-050, FR-051, research R-11).
@@ -13,6 +14,8 @@ interface Seen {
   method?: string;
   url?: string;
   ifMatch?: string | string[];
+  user?: string | string[];
+  role?: string | string[];
   body: string;
 }
 type Behaviour = (req: IncomingMessage, res: ServerResponse) => void;
@@ -77,8 +80,10 @@ describe('api-gateway admin API -> catalog-service', () => {
   let app: INestApplication;
 
   const http = () => request(app.getHttpServer() as Server);
+  let admin: string;
   const send = (method: string, path: string, body?: object) => {
-    const call = http()[method.toLowerCase() as 'get'](`${P}${path}`).set('If-Match', '"1"');
+    const verb = method.toLowerCase() as 'get';
+    const call = http()[verb](`${P}${path}`).set('If-Match', '"1"').set('Authorization', admin);
     return body ? call.send(body) : call;
   };
 
@@ -87,7 +92,14 @@ describe('api-gateway admin API -> catalog-service', () => {
       let body = '';
       req.on('data', (chunk: Buffer) => (body += chunk.toString()));
       req.on('end', () => {
-        seen = { method: req.method, url: req.url, ifMatch: req.headers['if-match'], body };
+        seen = {
+          method: req.method,
+          url: req.url,
+          ifMatch: req.headers['if-match'],
+          user: req.headers['x-user-id'],
+          role: req.headers['x-user-role'],
+          body,
+        };
         behaviour(req, res);
       });
     });
@@ -97,6 +109,7 @@ describe('api-gateway admin API -> catalog-service', () => {
     process.env.UPSTREAM_TIMEOUT_MS = '300';
     app = await createApp();
     await app.init();
+    admin = await bearer({ role: 'admin' });
   });
 
   beforeEach(() => {
@@ -121,7 +134,8 @@ describe('api-gateway admin API -> catalog-service', () => {
     const res = await send(method, path, body);
     // Only a change of an existing entity sends the version on.
     const versioned = method !== 'GET' && path.includes(ID);
-    expect(seen).toMatchObject({ method, url: target });
+    // The admin the token names goes along, so the catalog records who changed what.
+    expect(seen).toMatchObject({ method, url: target, user: USER_ID, role: 'admin' });
     expect(seen?.ifMatch).toBe(versioned ? '"1"' : undefined);
     expect(seen?.body ? JSON.parse(seen.body) : undefined).toEqual(body);
     if (method === 'DELETE') {
@@ -195,7 +209,7 @@ describe('api-gateway admin API -> catalog-service', () => {
     await send('GET', '/brands').expect(503);
   });
 
-  it('documents all 24 admin operations, each public, with the forwarding answers', async () => {
+  it('documents all 24 admin operations, each for admins, with the forwarding answers', async () => {
     const { paths } = (await http().get('/docs-json').expect(200)).body as OpenApiBody;
     const operations = Object.entries(paths)
       .filter(([path]) => path.startsWith(`${P}/`))
@@ -204,8 +218,10 @@ describe('api-gateway admin API -> catalog-service', () => {
       );
     expect(operations).toHaveLength(ROUTES.length);
     for (const { op } of operations) {
-      expect(op.security).toEqual([]);
-      expect(Object.keys(op.responses)).toEqual(expect.arrayContaining(['400', '502', '503']));
+      expect(op.security).toEqual([{ user: [] }]);
+      expect(Object.keys(op.responses)).toEqual(
+        expect.arrayContaining(['400', '401', '403', '502', '503']),
+      );
     }
     expect(operations.map((o) => o.key)).toEqual(
       expect.arrayContaining([

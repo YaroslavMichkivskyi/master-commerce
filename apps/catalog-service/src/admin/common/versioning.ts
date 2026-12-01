@@ -1,49 +1,23 @@
-import {
-  HttpException,
-  HttpStatus,
-  NotFoundException,
-  PreconditionFailedException,
-} from '@nestjs/common';
+import { NotFoundException, PreconditionFailedException } from '@nestjs/common';
 import { and, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { PgColumn, PgTable, PgUpdateSetSource } from 'drizzle-orm/pg-core';
+import { actorId } from './audit.js';
 import type { Executor } from './executor.js';
-
-/** The `ETag` of a version: `"3"` (FR-033, research R-4). */
-export const etag = (version: number): string => `"${version}"`;
-
-/**
- * The version a change is based on, from `If-Match`. Missing → `428`; anything that is
- * not one version (`*`, a list, garbage) matches no version → `412`.
- *
- * A weak `W/"3"` is read as version 3, on purpose: RFC 9110 compares `If-Match` strongly,
- * but a proxy that compresses responses weakens the ETags it passes on, and a client
- * behind it could then never change anything. Our version is exact either way.
- */
-export function expectedVersion(ifMatch: string | undefined): number {
-  if (ifMatch === undefined || ifMatch.trim() === '') {
-    throw new HttpException(
-      'This change needs If-Match with the version you read, e.g. If-Match: "3"',
-      HttpStatus.PRECONDITION_REQUIRED,
-    );
-  }
-  const match = /^\s*(?:W\/)?"([1-9]\d{0,8})"\s*$/.exec(ifMatch);
-  if (!match) {
-    throw new PreconditionFailedException(`If-Match ${ifMatch} matches no version`);
-  }
-  return Number(match[1]);
-}
 
 /** A table with the common columns of an entity. */
 export type VersionedTable = PgTable & {
   id: PgColumn;
   version: PgColumn;
   updatedAt: PgColumn;
+  updatedBy: PgColumn;
   deletedAt: PgColumn;
+  deletedBy: PgColumn;
 };
 
 /**
  * `UPDATE … WHERE id = $id AND version = $expected`, bumping the version and the update
- * time in the same statement (research R-4). No row → `404` when the entity is not
+ * time in the same statement (research R-4), and recording who made the change: the
+ * acting admin as `updated_by`, and as `deleted_by` of a delete (TASK-7 FR-023). No row → `404` when the entity is not
  * there (in the given state), `412` when it is there with another version.
  */
 export async function updateVersioned<T extends VersionedTable>(
@@ -56,10 +30,14 @@ export async function updateVersioned<T extends VersionedTable>(
   state: 'live' | 'deleted' = 'live',
 ): Promise<T['$inferSelect']> {
   const inState = state === 'live' ? isNull(table.deletedAt) : isNotNull(table.deletedAt);
+  const by = actorId();
+  const deleting = 'deletedAt' in values && values.deletedAt !== null;
   const set = {
     ...values,
+    ...(deleting ? { deletedBy: by } : {}),
     version: sql`${table.version} + 1`,
     updatedAt: sql`now()`,
+    updatedBy: by,
   } as PgUpdateSetSource<T>;
   const rows = (await db
     .update(table)

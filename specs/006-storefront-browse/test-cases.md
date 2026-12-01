@@ -8,7 +8,7 @@ test.
 
 | ID | Goal | Preconditions | Steps | Expected | Kind | Coverage | Result |
 |---|---|---|---|---|---|---|---|
-| TC-00 | Shared setup | `pnpm dev`, migrations applied, `pnpm datagen --scale 100k --seed demo --reset`; web on `http://localhost:3000`, gateway on `http://localhost:3001` | — | — | — | — | — |
+| TC-00 | Shared setup | `docker compose up` (migrations applied), `docker compose run --rm tools pnpm datagen --scale 100k --seed demo --reset`; web on `http://localhost:3000`, gateway on `http://localhost:3001` | — | — | — | — | — |
 | TC-01 | Home shows the top categories with counts and new products (FR-030) | TC-00 | 1. Open `/` | Top categories (Components, Storage, Peripherals, Computers, Networking) with product counts; a "New in" grid of 12 cards with price and stock | UI | `web` `app/storefront.test.tsx` › home › shows the top categories…; manual | PASS 2026-11-27 |
 | TC-02 | A category lists its whole subtree, newest first, in stock first (FR-006, FR-004, US-1) | TC-00 | 1. Open `/c/components` | Total equals the Components count on the home page; 24 cards; every in-stock card comes before any out-of-stock card | UI | `catalog` `test/storefront.int.test.ts` › lists the published products of the subtree…; manual | PASS 2026-11-27 |
 | TC-03 | Facet counts are what ticking gives (FR-003, US-1, AC #3) | TC-00 | 1. Open `/c/graphics-cards` 2. Tick one brand, note another brand's count N 3. Tick that brand too | The total after step 3 equals the previous total plus N; value counts of other facets change, the counts within the ticked facet do not | UI | `catalog` `test/storefront.int.test.ts` › counts every facet value… as brute force does; manual | PASS 2026-11-27 |

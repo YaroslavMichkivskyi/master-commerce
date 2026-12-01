@@ -3,6 +3,7 @@ import type { BrandDto, CreateBrandDto, PageQueryDto, UpdateBrandDto } from '@ma
 import { and, asc, count, eq, isNull, sql } from 'drizzle-orm';
 import { DB, type Database } from '../../db/database.js';
 import { brand, type BrandRow, product } from '../../db/schema.js';
+import { authored } from '../common/audit.js';
 import { conflictOnUnique, type Executor } from '../common/executor.js';
 import { type Page, pageWindow, toPage } from '../common/paging.js';
 import { assertSlugFree, changeSlug, entityOfFormerSlug } from '../common/slugs.js';
@@ -33,7 +34,11 @@ export class BrandsService {
     return this.db.transaction(async (tx) => {
       await assertSlugFree(tx, 'brand', input.slug);
       const [row] = await conflictOnUnique(
-        () => tx.insert(brand).values({ name: input.name, slug: input.slug }).returning(),
+        () =>
+          tx
+            .insert(brand)
+            .values({ name: input.name, slug: input.slug, ...authored() })
+            .returning(),
         taken(input.slug),
       );
       return toBrandDto(row!);

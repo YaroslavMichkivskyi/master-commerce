@@ -12,29 +12,34 @@ for my research continues in separate branches.
 
 ## Getting started
 
-Needs Node.js 24 LTS (22.12+ works), Docker (Desktop on Windows / macOS, Engine +
-Compose v2 on Linux) and Git. Works the same on Windows, macOS and Linux.
+Needs Docker only (Desktop on Windows / macOS, Engine + Compose v2 on Linux) and Git —
+no Node.js or pnpm on the host. Works the same on Windows, macOS and Linux
+(ADR [0028](docs/adr/0028-dev-stack-in-docker.md)).
 
 ```
-corepack enable        # once per machine: the pnpm version comes from package.json
-pnpm install
-pnpm dev
+docker compose up -d --wait
 ```
 
-`pnpm dev` creates `.env` from `.env.example` if it is missing (or adds the settings an
-older `.env` lacks), checks that the ports are free, starts the infrastructure in Docker
-Compose (3 × PostgreSQL, RabbitMQ) and waits until it is healthy, applies the catalog
-migrations with the database owner (`pnpm --filter catalog-service db:migrate`), then
-runs the apps on the host with hot reload
-(ADR [0018](docs/adr/0018-local-stack-infra-in-compose-apps-on-host.md)). The catalog
-service itself connects as `catalog_app`, a role that can't change the schema or delete
-rows:
+The first start builds the development image, installs the packages for Linux into
+volumes and takes a few minutes; later starts take seconds. It runs, in order:
+`setup` — creates `.env` from `.env.example` if it is missing (or adds the settings an
+older `.env` lacks), adds a local key pair for access tokens to it (ADR
+[0026](docs/adr/0026-tokens-verified-in-the-gateway.md); never committed), checks that
+the host ports are free, and installs the packages; the infrastructure (3 × PostgreSQL,
+RabbitMQ); `shared`, which builds the shared packages and rebuilds them on change; then
+each app in its own container — catalog-service and identity-service run their
+migrations with the database owner first — with hot reload (an edit shows within about
+2–3 s, also on Windows). The apps reach each other by service name
+(`http://catalog-service:3002`), as on a server. The
+services themselves connect as `catalog_app` / `identity_app`, roles that can't change
+the schema or delete rows:
 
 | App | URL |
 |---|---|
 | web (storefront) | http://localhost:3000 |
 | api-gateway | http://localhost:3001 |
 | catalog-service | http://localhost:3002 |
+| identity-service | http://localhost:3003 |
 
 Every backend service also answers on the same paths
 (ADR [0020](docs/adr/0020-service-core.md)):
@@ -48,10 +53,25 @@ Every backend service also answers on the same paths
 
 The catalog's admin API — brands, the category tree with the attributes of its
 products, products with their specs — is served by the gateway under
-`/api/v1/admin/catalog/...` (open until sign-in exists). Every change needs the
+`/api/v1/admin/catalog/...`, for admins only: send an admin's access token as
+`Authorization: Bearer …` (an account becomes admin by
+`docker compose run --rm tools pnpm --filter identity-service user:role <email> admin`); each change records the admin who made it. Every change needs the
 version the client read: send the `ETag` of the last answer back as `If-Match`
 ([ADR 0022](docs/adr/0022-service-database-conventions.md)). A walk through it with
 curl: [`specs/004-catalog-model/quickstart.md`](specs/004-catalog-model/quickstart.md).
+
+Accounts live in identity-service, reached through the gateway: `/api/v1/auth/sign-up`,
+`sign-in`, `refresh`, `sign-out`, and the signed-in customer's own data under
+`/api/v1/me` (profile, password, up to 10 delivery addresses in the EU). Sign-in gives a
+15-minute access token (Ed25519 JWT, checked by the gateway alone) and a 30-day refresh
+token that turns into a new one on every use; an old refresh token used again after
+30 seconds ends that session everywhere ([ADR 0026](docs/adr/0026-tokens-verified-in-the-gateway.md)). Sign-in
+is limited to 5 failures per e-mail and 50 attempts per address in 15 minutes (`429`
+with `Retry-After`). The shop keeps both tokens in httpOnly cookies set by its own server
+and posts its forms as server actions, so sign-up, sign-in and the account pages
+(`/account`, `/account/password`, `/account/addresses`) work without JavaScript too
+([ADR 0027](docs/adr/0027-web-session-in-httponly-cookies.md)). A walk through it with
+curl and in the browser: [`specs/007-identity/quickstart.md`](specs/007-identity/quickstart.md).
 
 The storefront (http://localhost:3000) is rendered on the server: the home page,
 categories (`/c/<slug>`), brands (`/brands/<slug>`), products (`/p/<slug>`) and search
@@ -73,29 +93,59 @@ are in [`docs/web-guidelines.md`](docs/web-guidelines.md).
 
 To fill the catalog with a realistic hardware catalog — about 20 categories with their
 attributes, about 50 brands, products with specs, prices and stock — run
-`pnpm datagen --scale 100k` (also `1k`, `1m` or any number). The same `--seed` always
+`docker compose run --rm tools pnpm datagen --scale 100k` (also `1k`, `1m` or any
+number). The same `--seed` always
 gives the same catalog; the summary prints its hash. It loads as the database owner and
 refuses a catalog that already has brands or products unless `--reset` is given, which
 replaces the whole catalog. `--out <dir>` also writes the tables as CSV, `--no-load`
 leaves the database alone; `pnpm datagen --help` lists every option
 ([`specs/005-datagen/quickstart.md`](specs/005-datagen/quickstart.md)).
 
-Ports and connection strings are in `.env`. If a port is taken, `pnpm dev` names it;
-change it in `.env`. Logs are JSON lines; set `LOG_PRETTY=true` in `.env` for readable
-ones. Each request's `X-Request-Id` is in every line it causes, in every service.
+The same run also writes the **local users** into the identity database (put back as
+below on every run, other accounts left alone; `--identity-url` or
+`IDENTITY_MIGRATION_URL` picks the database):
 
-| Command | What |
+| E-mail | Role | Password |
+|---|---|---|
+| `admin@master-commerce.test` | admin | `local admin password` |
+| `jana@master-commerce.test`, `petr@master-commerce.test`, `eva@master-commerce.test` | customer | `local customer password` |
+
+They are for this machine only: the passwords are public.
+
+Ports and passwords are in `.env`. If a port is taken on the host, `docker compose up`
+names it; change it in `.env`. Logs: `docker compose logs -f <app>` (e.g. `catalog-service`); they are JSON lines,
+set `LOG_PRETTY=true` in `.env` for readable ones. Each request's `X-Request-Id` is in
+every line it causes, in every service.
+
+**Editor (optional).** An editor on the host finds the packages' types only in a
+`node_modules` of its own: with Node.js 24 and pnpm on the host, `pnpm install` gives it
+one. Nothing runs from it — the containers never see it (their `node_modules` are
+volumes) — so it is only for IntelliSense, ESLint and Prettier in the editor; every
+command still runs in `tools`.
+
+Every other command runs in the `tools` container — the same image, the repo mounted,
+so what a command writes (the lockfile, migrations, screenshots, formatting) lands in
+the working tree: `docker compose run --rm tools <command>`, for example
+
+| Command (after `docker compose run --rm tools`) | What |
 |---|---|
-| `pnpm stop` | stop the containers, keep the data |
-| `pnpm reset` | stop the containers and delete their data |
-| `pnpm datagen --scale 100k [--reset]` | fill the catalog with generated products |
+| `pnpm datagen --scale 100k [--reset]` | fill the catalog with generated products; write the local users |
 | `pnpm lint`, `pnpm typecheck` | ESLint (type-checked) and TypeScript |
 | `pnpm test` | unit tests |
+| `pnpm test:integration` | integration tests on a throwaway PostgreSQL, started through the host's Docker (ADR [0019](docs/adr/0019-test-tooling-vitest-testcontainers.md)) |
 | `pnpm --filter catalog-service test:nfr` | storefront speed on 100 000 generated products (on demand, a few minutes; P95 per NFR) |
-| `pnpm test:integration` | integration tests on a throwaway PostgreSQL (needs Docker; ADR [0019](docs/adr/0019-test-tooling-vitest-testcontainers.md)) |
-| `pnpm --filter web test:visual [--update]` | storefront screenshots, accessibility (axe) and budgets, all in Docker; `--update` rewrites the reference screenshots ([`docs/web-guidelines.md`](docs/web-guidelines.md)) |
+| `pnpm --filter identity-service test:nfr`, `pnpm --filter api-gateway test:nfr` | sign-in speed and what the token check adds to a gateway request (on demand, seconds; P95 per NFR) |
 | `pnpm format` / `pnpm format:check` | Prettier |
 | `pnpm --filter <app> <script>` | one app only, e.g. `pnpm --filter catalog-service test` |
+| `pnpm add <package> --filter <app>` | a dependency (then `docker compose restart <app>`) |
+| `bash` | a shell in the container |
+
+| Command (on the host) | What |
+|---|---|
+| `docker compose down` | stop the stack, keep the data |
+| `docker compose down -v` | stop it and delete its data and the installed packages |
+| `docker compose restart <app>` | restart one app, e.g. `identity-service` (after a dependency or `.env` change) |
+| `docker compose -f apps/web/e2e/compose.yaml run --rm --build tests [--update-snapshots]`, then `docker compose -f apps/web/e2e/compose.yaml down -v` | storefront screenshots, accessibility (axe) and budgets in their own stack; `--update-snapshots` rewrites the reference screenshots ([`docs/web-guidelines.md`](docs/web-guidelines.md)); on Linux add `--user "$(id -u):$(id -g)"` after `run` so the files written stay yours |
 
 CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the same checks on
 every PR and push to `dev` / `main`; PRs that touch the apps, shared packages, the data

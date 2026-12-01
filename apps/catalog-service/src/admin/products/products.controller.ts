@@ -25,18 +25,19 @@ import {
   ProductPageDto,
   UpdateProductDto,
 } from '@master-commerce/dto';
-import { ApiProblemResponses, ApiVersionedWrite, Public } from '@master-commerce/service-core';
+import {
+  ApiProblemResponses,
+  ApiVersionedWrite,
+  expectedVersion,
+} from '@master-commerce/service-core';
 import { AdminApi } from '../common/http.js';
-import { expectedVersion } from '../common/versioning.js';
 import { ProductsService } from './products.service.js';
 
 const Id = () => Param('id', new ParseUUIDPipe());
 const SPECS_400 = 'Invalid input, or specs that do not fit the category (`errors[]` per field)';
 
-// Public until sign-in exists (TASK-7); the gateway is the only door from outside.
 @ApiTags('admin: products')
 @Controller('admin/products')
-@Public()
 @AdminApi()
 export class ProductsController {
   constructor(private readonly products: ProductsService) {}

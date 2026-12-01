@@ -1,7 +1,6 @@
 import { STATUS_CODES } from 'node:http';
 import { applyDecorators, type INestApplication } from '@nestjs/common';
 import {
-  ApiExtension,
   ApiExtraModels,
   ApiHeader,
   ApiResponse,
@@ -11,8 +10,8 @@ import {
   SwaggerModule,
 } from '@nestjs/swagger';
 import { FieldErrorDto, PROBLEM_CONTENT_TYPE, ProblemDto } from '@master-commerce/dto';
+import { AUTH_EXTENSION, type AuthRequirement } from './auth.js';
 
-const AUTH_EXTENSION = 'x-auth';
 const METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'] as const;
 
 /** What the document says about the service. */
@@ -21,14 +20,12 @@ export interface DocsInfo {
   version: string;
   /** One line about the API. */
   description: string;
+  /**
+   * How a caller proves who it is on guarded endpoints: `user-headers` for a service
+   * behind the gateway (the default), `bearer` for the gateway itself (ADR 0026).
+   */
+  userAuth?: 'user-headers' | 'bearer';
 }
-
-/**
- * Marks an endpoint (or every endpoint of a controller) as open to anyone (FR-051). Every
- * endpoint must say who may call it; until sign-in exists (TASK-7) that is "public".
- */
-export const Public = (): MethodDecorator & ClassDecorator =>
-  ApiExtension(AUTH_EXTENSION, 'public');
 
 /**
  * Error answers of an endpoint, each with the shared problem schema (FR-050):
@@ -80,9 +77,25 @@ export function setupOpenApi(app: INestApplication, info: DocsInfo): OpenAPIObje
         `(\`${PROBLEM_CONTENT_TYPE}\`). Every response carries \`X-Request-Id\`; send one ` +
         'to correlate your logs with ours.',
     )
-    .setVersion(info.version)
-    .build();
-  const document = SwaggerModule.createDocument(app, config, {
+    .setVersion(info.version);
+  if (info.userAuth === 'bearer') {
+    config.addBearerAuth(
+      { type: 'http', scheme: 'bearer', bearerFormat: 'JWT', description: 'The access token' },
+      SECURITY_SCHEME,
+    );
+  } else {
+    config.addApiKey(
+      {
+        type: 'apiKey',
+        in: 'header',
+        name: 'X-User-Id',
+        description:
+          'Set by api-gateway from the verified access token, with X-User-Role; never by a client',
+      },
+      SECURITY_SCHEME,
+    );
+  }
+  const document = SwaggerModule.createDocument(app, config.build(), {
     extraModels: [ProblemDto, FieldErrorDto],
   });
   finishOperations(document);
@@ -90,20 +103,43 @@ export function setupOpenApi(app: INestApplication, info: DocsInfo): OpenAPIObje
   return document;
 }
 
-/** Spells out the auth requirement and adds the `500` problem answer to every operation. */
+const SECURITY_SCHEME = 'user';
+
+/** The line each requirement adds to an operation's description. */
+const AUTH_LINE: Record<string, string> = {
+  public: '**Auth:** public, no credentials needed.',
+  'signed-in': '**Auth:** a signed-in user.',
+};
+
+/**
+ * Spells out the auth requirement of every operation (FR-051, ADR 0026), adds the `401` /
+ * `403` answers of guarded ones and the `500` problem answer of all.
+ */
 function finishOperations(document: OpenAPIObject): void {
   const unmarked: string[] = [];
   for (const [path, item] of Object.entries(document.paths)) {
     for (const method of METHODS) {
       const op = item[method];
       if (!op) continue;
-      if ((op as unknown as Record<string, unknown>)[AUTH_EXTENSION] === 'public') {
-        op.security = [];
-        op.description = [op.description, '**Auth:** public, no credentials needed.']
-          .filter(Boolean)
-          .join('\n\n');
-      } else {
+      const requirement = (op as unknown as Record<string, unknown>)[AUTH_EXTENSION] as
+        AuthRequirement | undefined;
+      if (requirement === undefined) {
         unmarked.push(`${method.toUpperCase()} ${path}`);
+        continue;
+      }
+      const line = AUTH_LINE[requirement] ?? `**Auth:** the \`${requirement.slice(5)}\` role.`;
+      op.description = [op.description, line].filter(Boolean).join('\n\n');
+      if (requirement === 'public') {
+        op.security = [];
+      } else {
+        op.security = [{ [SECURITY_SCHEME]: [] }];
+        op.responses['401'] ??= { description: 'Not signed in', content: problemContent() };
+        if (requirement !== 'signed-in') {
+          op.responses['403'] ??= {
+            description: 'Signed in without the role',
+            content: problemContent(),
+          };
+        }
       }
       op.responses['500'] ??= {
         description: 'Unexpected error; details are in the service log',
@@ -113,7 +149,8 @@ function finishOperations(document: OpenAPIObject): void {
   }
   if (unmarked.length > 0) {
     throw new Error(
-      `Endpoints without an auth requirement (mark them @Public()): ${unmarked.join(', ')}`,
+      'Endpoints without an auth requirement (mark them @Public(), @SignedIn() or ' +
+        `@RequireRole()): ${unmarked.join(', ')}`,
     );
   }
 }

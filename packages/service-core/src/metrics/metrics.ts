@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { Controller, Get, Header } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiProduces, ApiTags } from '@nestjs/swagger';
 import { collectDefaultMetrics, Counter, Histogram, Registry } from 'prom-client';
-import { Public } from '../openapi.js';
+import { Public } from '../auth.js';
 import { isServiceCorePath, routeOf } from '../routes.js';
 
 const LABELS = ['method', 'route', 'status_code'] as const;

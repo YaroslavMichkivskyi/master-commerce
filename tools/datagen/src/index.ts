@@ -13,3 +13,4 @@ export {
 export { uuidV7 } from './ids.js';
 export { cumulative, Random, stream, zipf } from './random.js';
 export { DatagenError, output, type OutputOptions, type OutputResult } from './load.js';
+export { LOCAL_PASSWORDS, LOCAL_USERS, loadUsers, type LocalUser } from './identity/users.js';
