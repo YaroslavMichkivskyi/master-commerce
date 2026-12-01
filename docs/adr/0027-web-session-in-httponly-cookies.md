@@ -1,6 +1,6 @@
 # 0027. The web session lives in httpOnly cookies set by the Next.js server; forms are server actions
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-11-28
 - Deciders: project owner
 

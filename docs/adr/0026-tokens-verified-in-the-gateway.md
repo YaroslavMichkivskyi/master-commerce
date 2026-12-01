@@ -1,6 +1,6 @@
 # 0026. Sessions: Ed25519 access tokens verified in the gateway, rotating refresh tokens, the user passed to services
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-11-28
 - Deciders: project owner
 

@@ -1,6 +1,6 @@
 # 0028. The whole development stack runs in Docker; the host needs Docker only
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-11-28
 - Deciders: project owner
 

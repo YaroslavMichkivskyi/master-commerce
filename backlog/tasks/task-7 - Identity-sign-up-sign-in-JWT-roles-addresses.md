@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@YaroslavMichkivskyi'
 created_date: '2026-11-08T14:38:00Z'
-updated_date: '2026-12-01T13:56:00Z'
+updated_date: '2026-12-01T13:58:00Z'
 labels:
   - mvp
   - speckit-full
@@ -42,7 +42,7 @@ Spec: `specs/007-identity/`
 - [x] #1 Acceptance criteria checked with evidence (tests, run output, screenshots)
 - [ ] #2 Tests added / updated and green locally and in CI
 - [x] #3 Docs updated (spec, ADR, README / runbook) where behaviour changed
-- [ ] #4 PR from task-<N> / bug-<N> to dev opened (docs/playbooks/close-task.md)
+- [x] #4 PR from task-<N> / bug-<N> to dev opened (docs/playbooks/close-task.md)
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -67,6 +67,8 @@ Acceptance (2026-12-01):
 - AC #3 (a revoked refresh token cannot be used again): TC-07 (after sign-out 401), TC-08 (reuse after 30 s → 401 and the sign-in revoked), TC-10 pass; identity auth.int.test.ts.
 - AI review (/code-review high, branch vs origin/dev): 8 findings, all real. Fixed: a burst of sign-ins passing the per-e-mail limit (dd3001a); stale pnpm dev / test:visual references (7e842d8). Left by the owner: the visitor's X-Forwarded-For trusted until the edge proxy of TASK-19/TASK-34 (ADR 0027); version bump on a password change (412 re-reads the form); guards allowing an unmarked endpoint (the OpenAPI start-up check covers every route); service ports published on 127.0.0.1 locally; an account page sending to sign-in when identity is down and the access cookie expired; a trailing comma in GATEWAY_TRUSTED_PROXIES stopping the gateway.
 - DoD #2 (green in CI) is left until the PR's CI run.
+
+PR #16 opened (dev ← task-7); ADRs 0026–0028 accepted with it.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
