@@ -7,7 +7,7 @@ Each phase is one or more reviewed commits (`start-task.md` step 6).
 Nothing is installed on the host: the new tools are npm packages with prebuilt binaries.
 
 ## Phase 1 — Decisions and contracts (R-2…R-6)
-- [ ] T001 ADR 0026 (access tokens verified in the gateway, rotating refresh tokens with
+- [X] T001 ADR 0026 (access tokens verified in the gateway, rotating refresh tokens with
   a 30 s grace and reuse detection, trusted user headers), ADR 0027 (web session in
   httpOnly cookies, server actions, renewal in `proxy.ts`); ADR index, roadmap ADR list;
   ADR 0022 §4 (`*_by` filled from TASK-7, FR-023)
