@@ -85,7 +85,7 @@ Nothing is installed on the host: the new tools are npm packages with prebuilt b
   Swagger UIs are opened for the owner to see**
 
 ## Phase 7 — Data, docs and verification
-- [ ] T016 [P] datagen: one admin and three customers (`tools/datagen/src/identity/`),
+- [X] T016 [P] datagen: one admin and three customers (`tools/datagen/src/identity/`),
   documented passwords; integration test
 - [ ] T017 [P] README (identity-service, `user:role`, local users, keys made by
   `pnpm dev`), `docs/technologies.md` (`jose`, `@node-rs/argon2`, server actions,

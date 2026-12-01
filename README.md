@@ -88,6 +88,17 @@ replaces the whole catalog. `--out <dir>` also writes the tables as CSV, `--no-l
 leaves the database alone; `pnpm datagen --help` lists every option
 ([`specs/005-datagen/quickstart.md`](specs/005-datagen/quickstart.md)).
 
+The same run also writes the **local users** into the identity database (put back as
+below on every run, other accounts left alone; `--identity-url` or
+`IDENTITY_MIGRATION_URL` picks the database):
+
+| E-mail | Role | Password |
+|---|---|---|
+| `admin@master-commerce.test` | admin | `local admin password` |
+| `jana@master-commerce.test`, `petr@master-commerce.test`, `eva@master-commerce.test` | customer | `local customer password` |
+
+They are for this machine only: the passwords are public.
+
 Ports and passwords are in `.env`. If a port is taken on the host, `docker compose up`
 names it; change it in `.env`. Logs: `docker compose logs -f <app>` (e.g. `catalog-service`); they are JSON lines,
 set `LOG_PRETTY=true` in `.env` for readable ones. Each request's `X-Request-Id` is in
@@ -105,7 +116,7 @@ the working tree: `docker compose run --rm tools <command>`, for example
 
 | Command (after `docker compose run --rm tools`) | What |
 |---|---|
-| `pnpm datagen --scale 100k [--reset]` | fill the catalog with generated products |
+| `pnpm datagen --scale 100k [--reset]` | fill the catalog with generated products; write the local users |
 | `pnpm lint`, `pnpm typecheck` | ESLint (type-checked) and TypeScript |
 | `pnpm test` | unit tests |
 | `pnpm test:integration` | integration tests on a throwaway PostgreSQL, started through the host's Docker (ADR [0019](docs/adr/0019-test-tooling-vitest-testcontainers.md)) |

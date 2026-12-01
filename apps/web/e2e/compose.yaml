@@ -95,7 +95,8 @@ services:
       postgres-identity: { condition: service_healthy }
       keys: { condition: service_completed_successfully }
 
-  # Migrations, then datagen --scale 300 --seed visual (the same catalog on every run).
+  # Migrations, then datagen --scale 300 --seed visual (the same catalog on every run; the
+  # local users too, so it waits for identity's migrations).
   prepare:
     <<: *app
     build:
@@ -110,6 +111,7 @@ services:
         "$$CATALOG_MIGRATION_URL"
     depends_on:
       postgres: { condition: service_healthy }
+      identity: { condition: service_healthy }
 
   catalog:
     <<: *app
