@@ -23,7 +23,7 @@ export class IdentityEnv extends BaseEnv {
   })
   IDENTITY_DATABASE_URL!: string;
 
-  /** Signs access tokens (ADR 0026): base64 PKCS#8 DER of an Ed25519 key, made by `pnpm dev`. */
+  /** Signs access tokens (ADR 0026): base64 PKCS#8 DER of an Ed25519 key, made by `setup` on `docker compose up`. */
   @Secret()
   @IsBase64(undefined, { message: 'IDENTITY_JWT_PRIVATE_KEY must be base64' })
   IDENTITY_JWT_PRIVATE_KEY!: string;

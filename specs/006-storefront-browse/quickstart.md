@@ -1,5 +1,10 @@
 # Quickstart: validate the storefront
 
+> Since ADR 0028 (TASK-7) the whole stack runs in Docker: read `pnpm dev` below as
+> `docker compose up`, `pnpm stop` / `pnpm reset` as `docker compose down` /
+> `docker compose down -v`, and run other `pnpm …` commands as
+> `docker compose run --rm tools pnpm …` (README).
+
 ## Prerequisites
 - `pnpm dev` runs (it applies migration `0004_storefront_search` too).
 - A generated catalog: `pnpm datagen --scale 100k --seed demo --reset` (replaces the

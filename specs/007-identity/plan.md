@@ -135,7 +135,7 @@ docs/adr/0026-…, 0027-…
 - `docs/web-guidelines.md`: account pages — per request, `noindex`, the only code that
   reads the session.
 - README: identity-service, the `user:role` command, local users and passwords; the
-  `.env` keys made by `pnpm dev`.
+  `.env` keys made by `setup` on `docker compose up`.
 - `specs/007-identity/quickstart.md`, `test-cases.md` (with `tasks.md`).
 
 ## Decided with the owner

@@ -163,7 +163,7 @@ The big picture; the detailed order is `roadmap.md`.
 
 | Stage | What | Done when |
 |---|---|---|
-| M1 | monorepo, Docker Compose (Postgres × 3, RabbitMQ), `ci` workflow, branch protection | `pnpm dev` starts everything, CI is green |
+| M1 | monorepo, Docker Compose (Postgres × 3, RabbitMQ), `ci` workflow, branch protection | `pnpm dev` starts everything (since ADR 0028: `docker compose up`), CI is green |
 | M2 | `catalog-service`: brands, categories, products, specs, prices, stock, FTS; data generator | a 100K-product catalog, search and filters work |
 | M3 | `identity-service` + `api-gateway`: sign-up, sign-in, roles | a JWT passes through the gateway |
 | M4 | `order-service`: cart, checkout, outbox, stock-reservation saga | an order is confirmed / cancelled through events |

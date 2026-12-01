@@ -36,7 +36,7 @@ Rules for writing:
 ## Running the cases
 1. **What is under test:** branch, commit, `git diff origin/dev --stat`; classify the
    change (DB, API, UI) — it decides which kinds of cases must run by hand.
-2. **Environment:** `pnpm dev` with migrations applied (verify: the migration is in the
+2. **Environment:** `docker compose up` with migrations applied (verify: the migration is in the
    journal and a second run applies nothing), data from the seed the cases name.
 3. **Automated coverage:** run the suites named in `Coverage`
    (`pnpm turbo run test test:integration --filter=…`); a case whose test fails is `FAIL`.
