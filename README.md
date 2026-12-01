@@ -60,6 +60,19 @@ version the client read: send the `ETag` of the last answer back as `If-Match`
 ([ADR 0022](docs/adr/0022-service-database-conventions.md)). A walk through it with
 curl: [`specs/004-catalog-model/quickstart.md`](specs/004-catalog-model/quickstart.md).
 
+Accounts live in identity-service, reached through the gateway: `/api/v1/auth/sign-up`,
+`sign-in`, `refresh`, `sign-out`, and the signed-in customer's own data under
+`/api/v1/me` (profile, password, up to 10 delivery addresses in the EU). Sign-in gives a
+15-minute access token (Ed25519 JWT, checked by the gateway alone) and a 30-day refresh
+token that turns into a new one on every use; an old refresh token used again after
+30 seconds ends that session everywhere ([ADR 0026](docs/adr/0026-tokens-verified-in-the-gateway.md)). Sign-in
+is limited to 5 failures per e-mail and 50 attempts per address in 15 minutes (`429`
+with `Retry-After`). The shop keeps both tokens in httpOnly cookies set by its own server
+and posts its forms as server actions, so sign-up, sign-in and the account pages
+(`/account`, `/account/password`, `/account/addresses`) work without JavaScript too
+([ADR 0027](docs/adr/0027-web-session-in-httponly-cookies.md)). A walk through it with
+curl and in the browser: [`specs/007-identity/quickstart.md`](specs/007-identity/quickstart.md).
+
 The storefront (http://localhost:3000) is rendered on the server: the home page,
 categories (`/c/<slug>`), brands (`/brands/<slug>`), products (`/p/<slug>`) and search
 (`/search?q=`). Filters, the sort and the page live in the address, so every state can

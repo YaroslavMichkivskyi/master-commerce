@@ -87,9 +87,10 @@ Nothing is installed on the host: the new tools are npm packages with prebuilt b
 ## Phase 7 — Data, docs and verification
 - [X] T016 [P] datagen: one admin and three customers (`tools/datagen/src/identity/`),
   documented passwords; integration test
-- [ ] T017 [P] README (identity-service, `user:role`, local users, keys made by
-  `pnpm dev`), `docs/technologies.md` (`jose`, `@node-rs/argon2`, server actions,
-  `proxy.ts`), `docs/web-guidelines.md` (account pages), `quickstart.md`
+- [X] T017 [P] README (identity-service, `user:role`, local users, keys made by
+  `setup` on `docker compose up`), `docs/technologies.md` (`jose`, Node's
+  `crypto.argon2()`, server actions, `proxy.ts`), `docs/web-guidelines.md` (account
+  pages), `docs/roadmap.md` (TASK-41 before checkout), `quickstart.md`
 - [ ] T018 NFR test (on demand): sign-in P95, the guard's added time; full checks
   (`format:check`, `turbo run lint typecheck test test:integration build --force`),
   fresh clone; notes in TASK-7

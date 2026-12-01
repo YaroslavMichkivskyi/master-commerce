@@ -35,7 +35,7 @@ a test key pair for the gateway; pages and `proxy.ts` with a stubbed gateway for
 Playwright journey in the existing Docker run (ADR 0019)
 
 **Target Platform**: as before (Windows / macOS / Linux hosts, `ubuntu-24.04` CI);
-`@node-rs/argon2` ships prebuilt binaries for all of them
+password hashing is Node's own `crypto.argon2()` (research R-9 amends R-1): nothing native
 
 **Project Type**: monorepo; new `apps/identity-service`; api-gateway, web, shared/dto,
 datagen, root scripts and `.env.example` changed
@@ -130,7 +130,7 @@ docs/adr/0026-…, 0027-…
 - ADR 0028 — the dev stack in Docker (supersedes ADR 0018); `TASK-40` closed by this task.
 - ADR index, `docs/roadmap.md` ADR list; ADR 0022 §4 (the `*_by` columns are filled
   from TASK-7 on, FR-023).
-- `docs/technologies.md`: the planned "JWT, argon2" row → `jose` and `@node-rs/argon2`,
+- `docs/technologies.md`: the planned "JWT, argon2" row → `jose` and Node's `crypto.argon2()`,
   in use; Next.js server actions and `proxy.ts` (first use).
 - `docs/web-guidelines.md`: account pages — per request, `noindex`, the only code that
   reads the session.

@@ -52,7 +52,8 @@ Done in order, the tasks give the MVP, frozen by the `mvp-v1` tag.
 | TASK-7 | identity — sign-up, sign-in, JWT, roles, addresses | speckit-full | 3 |
 | TASK-8 | messaging — `shared/events`, outbox / inbox, RabbitMQ topology | speckit-light | 3 |
 | TASK-9 | cart — guest and user cart, merge on sign-in | speckit-full | 6, 7, 36 |
-| TASK-10 | checkout — orders, statuses, payment stub, `order.placed` | speckit-full | 8, 9 |
+| TASK-41 | db-package — one database package for every service: connection, app-role guard, migrate step, test database | speckit-light | 7 |
+| TASK-10 | checkout — orders, statuses, payment stub, `order.placed` | speckit-full | 8, 9, 41 |
 | TASK-11 | stock-saga — reservation choreography, compensation | speckit-full | 10 |
 | TASK-12 | admin-panel — catalog, prices, stock, orders in the web app | speckit-full | 4, 7, 11, 36 |
 | TASK-13 | observability — Prometheus, Grafana, exporters | speckit-light | 3 |
