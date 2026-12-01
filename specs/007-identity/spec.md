@@ -98,8 +98,9 @@ A customer saves the addresses they deliver to, so the checkout can offer them.
 - The `admin` role taken back while a session is open → the next refresh issues a
   `customer` token; the current access token keeps its role until it expires (at most
   15 minutes, FR-011).
-- Identity unavailable → sign-up / sign-in pages say so with the right status; catalog
-  pages are unaffected; the admin API keeps checking tokens it already can verify.
+- Identity unavailable → sign-up / sign-in pages say so (the form's answer stays `200`:
+  a server action sets no status; the gateway itself answers `503`); catalog pages are
+  unaffected; the admin API keeps checking tokens it already can verify.
 - An account page opened without a session → redirect to sign-in, then back to that
   page after signing in (only to pages of the shop itself).
 - Two refreshes of one token at the same moment (two tabs) → both get a new pair

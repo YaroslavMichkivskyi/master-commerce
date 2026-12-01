@@ -94,6 +94,6 @@ Nothing is installed on the host: the new tools are npm packages with prebuilt b
 - [X] T018 NFR test (on demand): sign-in P95, the guard's added time; full checks
   (`format:check`, `turbo run lint typecheck test test:integration build --force`),
   fresh clone; notes in TASK-7
-- [ ] T019 run the test cases ([test-cases.md](test-cases.md),
+- [X] T019 run the test cases ([test-cases.md](test-cases.md),
   `docs/playbooks/test-cases.md`); failures fixed as reviewed steps and re-run; Coverage
   and Result columns updated, the summary line in the PR
