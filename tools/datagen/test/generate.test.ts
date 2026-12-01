@@ -101,28 +101,28 @@ describe('rows the catalog accepts (FR-005, FR-007, FR-008)', () => {
     const skus = new Set(big.products.map((p) => p.sku));
     expect(slugs.size).toBe(big.products.length);
     expect(skus.size).toBe(big.products.length);
+    // Problems collected and asserted once: one expect for 40 000 products.
+    const problems: string[] = [];
     for (const p of big.products) {
-      expect(p.slug).toMatch(SLUG);
-      expect(p.slug.length).toBeLessThanOrEqual(100);
-      expect(p.sku).toMatch(SKU);
-      expect(p.sku.length).toBeLessThanOrEqual(40);
-      expect(p.name.length).toBeLessThanOrEqual(200);
-      expect(p.name).toBe(p.name.trim());
-      expect(p.description.length).toBeLessThanOrEqual(10_000);
-      expect(Number.isInteger(p.priceCents) && p.priceCents > 0 && p.priceCents < 2 ** 31).toBe(
-        true,
-      );
-      expect(Number.isInteger(p.stock) && p.stock >= 0).toBe(true);
+      if (!SLUG.test(p.slug) || p.slug.length > 100) problems.push(`slug ${p.slug}`);
+      if (!SKU.test(p.sku) || p.sku.length > 40) problems.push(`${p.slug}: sku ${p.sku}`);
+      if (p.name.length > 200 || p.name !== p.name.trim()) problems.push(`${p.slug}: name`);
+      if (p.description.length > 10_000) problems.push(`${p.slug}: description`);
+      if (!(Number.isInteger(p.priceCents) && p.priceCents > 0 && p.priceCents < 2 ** 31))
+        problems.push(`${p.slug}: price ${String(p.priceCents)}`);
+      if (!(Number.isInteger(p.stock) && p.stock >= 0)) problems.push(`${p.slug}: stock`);
     }
+    expect(problems).toEqual([]);
   });
 
   it('makes UUIDv7 ids and times that grow with the row', () => {
+    const disorder: number[] = [];
     for (let i = 1; i < big.products.length; i++) {
-      expect(big.products[i]!.id > big.products[i - 1]!.id).toBe(true);
-      expect(big.products[i]!.createdAt.getTime()).toBeGreaterThan(
-        big.products[i - 1]!.createdAt.getTime(),
-      );
+      const [before, row] = [big.products[i - 1]!, big.products[i]!];
+      if (!(row.id > before.id && row.createdAt.getTime() > before.createdAt.getTime()))
+        disorder.push(i);
     }
+    expect(disorder).toEqual([]);
     expect(big.products.every((p) => UUID_V7.test(p.id))).toBe(true);
     const catalogIds = [...big.brands, ...big.categories, ...big.attributes].map(
       (r) => r[0] as string,
@@ -132,25 +132,33 @@ describe('rows the catalog accepts (FR-005, FR-007, FR-008)', () => {
   });
 
   it('puts products in leaves only, with specs valid for the effective attributes', () => {
+    // Every product is checked; problems are collected and asserted once, so 40 000
+    // products cost one expect, not hundreds of thousands (a CI runner timed out).
+    const brandName = new Map(big.brands.map((b) => [b[0] as string, b[1] as string]));
+    const problems: string[] = [];
     for (const p of big.products) {
       const leaf = leafBySlug.get(big.categorySlug.get(p.categoryId)!);
-      expect(leaf, p.slug).toBeDefined();
-      const codes = new Set(leaf!.path.map((a) => a.code));
+      if (!leaf) {
+        problems.push(`${p.slug}: not in a leaf`);
+        continue;
+      }
+      const codes = new Set(leaf.path.map((a) => a.code));
       for (const code of Object.keys(p.specs))
-        expect(codes.has(code), `${p.slug}: ${code}`).toBe(true);
-      for (const a of leaf!.path) {
+        if (!codes.has(code)) problems.push(`${p.slug}: ${code} is not an attribute`);
+      for (const a of leaf.path) {
         const value = p.specs[a.code];
         if (value === undefined) {
-          expect(a.required, `${p.slug}: ${a.code} missing`).toBe(false);
-          continue;
+          if (a.required) problems.push(`${p.slug}: ${a.code} missing`);
+        } else if (!allowed(a, value)) {
+          problems.push(`${p.slug}: ${a.code} = ${JSON.stringify(value)}`);
         }
-        expect(allowed(a, value), `${p.slug}: ${a.code} = ${JSON.stringify(value)}`).toBe(true);
       }
-      expect(leaf!.def.leaf!.brands).toContain(big.brandSlug.get(p.brandId));
-      expect(p.name.startsWith(big.brands.find((b) => b[0] === p.brandId)![1] as string)).toBe(
-        true,
-      );
+      if (!leaf.def.leaf!.brands.includes(big.brandSlug.get(p.brandId)!))
+        problems.push(`${p.slug}: brand not of the leaf`);
+      if (!p.name.startsWith(brandName.get(p.brandId)!))
+        problems.push(`${p.slug}: name does not start with the brand`);
     }
+    expect(problems).toEqual([]);
   });
 
   it('leaves optional attributes out of some products', () => {

@@ -30,7 +30,8 @@ describe('seeded streams (plan D-2)', () => {
       starts.add(`${r.next()}:${r.next()}`);
     }
     expect(starts.size).toBe(600_000);
-  });
+    // 600 000 SHA-256 seeds are the point; on a loaded 2-core CI runner that is ~20 s.
+  }, 120_000);
 
   it('draws integers in range, both ends included, about uniformly', () => {
     const r = stream('uniform', 'int');
@@ -42,11 +43,13 @@ describe('seeded streams (plan D-2)', () => {
   it('keeps floats in [0, 1) and chance near its probability', () => {
     const r = stream('float', 'x');
     let hits = 0;
+    let outside = 0;
     for (let i = 0; i < 100_000; i++) {
       const f = r.float();
-      expect(f >= 0 && f < 1).toBe(true);
+      if (!(f >= 0 && f < 1)) outside++;
       if (r.chance(0.3)) hits++;
     }
+    expect(outside).toBe(0);
     expect(Math.abs(hits / 100_000 - 0.3)).toBeLessThan(0.01);
   });
 
