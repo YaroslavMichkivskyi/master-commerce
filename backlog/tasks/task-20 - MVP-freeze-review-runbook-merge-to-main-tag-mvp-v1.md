@@ -4,7 +4,7 @@ title: 'MVP freeze: review, runbook, merge to main, tag mvp-v1'
 status: To Do
 assignee: []
 created_date: '2026-11-08T14:39:00Z'
-updated_date: '2026-11-21T00:12:00Z'
+updated_date: '2026-12-01T14:18:00Z'
 labels:
   - mvp
   - no-spec
@@ -48,7 +48,7 @@ Scope:
 <!-- AC:BEGIN -->
 - [ ] #1 The runbook lets a fresh machine start the shop
 - [ ] #2 `main` carries the `mvp-v1` tag
-- [ ] #3 `pnpm dev` starts the whole stack on macOS: quickstart scenarios 1, 2 and 7 of `specs/002-walking-skeleton/quickstart.md` (moved from TASK-2)
+- [ ] #3 `docker compose up` starts the whole stack on macOS: quickstart scenarios 1, 2 and 7 of `specs/002-walking-skeleton/quickstart.md` (moved from TASK-2)
 <!-- AC:END -->
 
 ## Definition of Done

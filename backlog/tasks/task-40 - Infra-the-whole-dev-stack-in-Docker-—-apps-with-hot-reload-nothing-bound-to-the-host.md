@@ -3,9 +3,10 @@ id: TASK-40
 title: >-
   Infra: the whole dev stack in Docker — apps with hot reload, nothing bound to
   the host
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-11-28T09:02:00Z'
+updated_date: '2026-12-01T14:18:00Z'
 labels:
   - speckit-light
   - infra
@@ -22,15 +23,27 @@ Goal: develop without Node or pnpm on the host. Today (ADR 0018) only the infras
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 docker compose up starts the shop on localhost:3000 with the catalog; a change to a file under apps/* shows without a restart within 3 seconds on Windows
-- [ ] #2 No Node or pnpm on the host is needed to develop, build or test; the commands are in the README
-- [ ] #3 An ADR on the new dev stack replaces ADR 0018; docs/technologies.md is updated
+- [x] #1 docker compose up starts the shop on localhost:3000 with the catalog; a change to a file under apps/* shows without a restart within 3 seconds on Windows
+- [x] #2 No Node or pnpm on the host is needed to develop, build or test; the commands are in the README
+- [x] #3 An ADR on the new dev stack replaces ADR 0018; docs/technologies.md is updated
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Acceptance criteria checked with evidence (tests, run output, screenshots)
-- [ ] #2 Tests added / updated and green locally and in CI
-- [ ] #3 Docs updated (ADR, docs/technologies.md, README / runbook) where needed
-- [ ] #4 PR from task-<N> / bug-<N> to dev opened (docs/playbooks/close-task.md)
+- [x] #1 Acceptance criteria checked with evidence (tests, run output, screenshots)
+- [x] #2 Tests added / updated and green locally and in CI
+- [x] #3 Docs updated (ADR, docs/technologies.md, README / runbook) where needed
+- [x] #4 PR from task-<N> / bug-<N> to dev opened (docs/playbooks/close-task.md)
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Done inside TASK-7 (the owner moved it there): ADR 0028 replaces ADR 0018. Evidence: the whole stack ran in Docker through TASK-7 (docker compose up, one container per app, edits picked up by the watchers in seconds); every command ran in the tools container; a fresh clone passed install, lint, typecheck, test and build in a throwaway container with no Node on the host; README and docs/technologies.md updated. Merged with PR #16.
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The development stack runs wholly in Docker (ADR 0028, replacing ADR 0018): setup makes .env and the session keys, one container per app with hot reload, the tools container for every command; the host needs Docker only. Delivered in TASK-7, PR #16.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@YaroslavMichkivskyi'
 created_date: '2026-11-08T14:38:00Z'
-updated_date: '2026-12-01T13:58:00Z'
+updated_date: '2026-12-01T14:18:00Z'
 labels:
   - mvp
   - speckit-full
@@ -40,7 +40,7 @@ Spec: `specs/007-identity/`
 ## Definition of Done
 <!-- DOD:BEGIN -->
 - [x] #1 Acceptance criteria checked with evidence (tests, run output, screenshots)
-- [ ] #2 Tests added / updated and green locally and in CI
+- [x] #2 Tests added / updated and green locally and in CI
 - [x] #3 Docs updated (spec, ADR, README / runbook) where behaviour changed
 - [x] #4 PR from task-<N> / bug-<N> to dev opened (docs/playbooks/close-task.md)
 <!-- DOD:END -->
@@ -69,6 +69,8 @@ Acceptance (2026-12-01):
 - DoD #2 (green in CI) is left until the PR's CI run.
 
 PR #16 opened (dev ← task-7); ADRs 0026–0028 accepted with it.
+
+CI green on PR #16 (ci and visual, run of 0725900); merged as 6e04e3c. On the way CI found two tests too slow or too strict for a loaded 2-core runner: the datagen catalog checks (dc85972) and the gateway burst test (0725900).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

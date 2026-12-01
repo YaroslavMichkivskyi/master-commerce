@@ -4,7 +4,7 @@ title: 'Gateway: rate limiting for the public API (throttler)'
 status: To Do
 assignee: []
 created_date: '2026-11-11T18:50:00Z'
-updated_date: '2026-11-21T00:11:00Z'
+updated_date: '2026-12-01T14:18:00Z'
 labels:
   - no-spec
   - backend
@@ -48,4 +48,6 @@ Scope:
 
 <!-- SECTION:NOTES:BEGIN -->
 Moved into the MVP (owner, 2026-11-21): the public storefront API (TASK-6) takes free input from anyone, so limits must be in place before the shop goes live (TASK-19). Volume attacks are stopped at the edge (TASK-34), not in the gateway.
+
+From TASK-7: the sign-up limit belongs here (TASK-7 limits sign-in only), and the sign-in limiter of TASK-7 (apps/api-gateway/src/auth/sign-in-limiter.ts, counted in memory per gateway) moves onto the shared counters.
 <!-- SECTION:NOTES:END -->
