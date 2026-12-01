@@ -1,8 +1,8 @@
 import { expect, look, test } from './fixtures';
 
 // TASK-7: sign-in and sign-up at every width, as a visitor without a session sees them
-// (this stack has no identity; the signed-in pages are covered by the journey, T015), and
-// an account page sending such a visitor to sign-in (TC-26).
+// (the signed-in pages and the forms at work: journey.spec.ts), and an account page sending
+// such a visitor to sign-in (TC-26).
 
 test('sign-in', async ({ page }) => {
   await page.goto('/sign-in');

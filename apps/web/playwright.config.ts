@@ -35,8 +35,12 @@ export default defineConfig({
     { name: 'phone', use: phone, testIgnore: /no-js\.spec\.ts/ },
     { name: 'tablet', use: tablet, testIgnore: /no-js\.spec\.ts/ },
     { name: 'desktop', use: desktop, testIgnore: /no-js\.spec\.ts/ },
-    // FR-013: the storefront without JavaScript (only the no-js spec runs here).
-    { name: 'no-js', use: { ...phone, javaScriptEnabled: false }, testMatch: /no-js\.spec\.ts/ },
+    // FR-013: the storefront without JavaScript; TASK-7: the account journey without it.
+    {
+      name: 'no-js',
+      use: { ...phone, javaScriptEnabled: false },
+      testMatch: /(no-js|journey)\.spec\.ts/,
+    },
   ],
 });
 

@@ -1,8 +1,9 @@
 # The visual-test stack, all in Docker (specs/036-web-design R-8, test-cases.md TC-00):
-# a fresh Postgres in memory, the catalog generated and seeded, catalog-service, the gateway,
-# the shop (a production build), a second shop on a dead gateway (TC-16), and the tests.
-# No port is published and no volume kept: nothing on the host is used or left behind,
-# except e2e/ itself, mounted so reference screenshots (`--update`) and reports come back.
+# fresh Postgres databases in memory, the catalog generated and seeded, catalog-service,
+# identity-service with a key pair made for this run (TASK-7), the gateway, the shop (a
+# production build), a second shop on a dead gateway (TC-16), and the tests.
+# No port is published and nothing is kept on the host but the session-keys volume (until
+# `down -v`) and e2e/ itself, mounted so reference screenshots (`--update`) and reports come back.
 # Started with `docker compose -f apps/web/e2e/compose.yaml run --rm --build tests` (README);
 # the credentials are local, throw-away test values.
 name: master-commerce-visual
@@ -14,6 +15,16 @@ x-app: &app
     CATALOG_APP_PASSWORD: catalog_app_visual
     CATALOG_MIGRATION_URL: postgres://catalog:catalog_visual@postgres:5432/catalog
     CATALOG_DATABASE_URL: postgres://catalog_app:catalog_app_visual@postgres:5432/catalog
+    IDENTITY_APP_PASSWORD: identity_app_visual
+    IDENTITY_MIGRATION_URL: postgres://identity:identity_visual@postgres-identity:5432/identity
+    IDENTITY_DATABASE_URL: postgres://identity_app:identity_app_visual@postgres-identity:5432/identity
+
+# The session key pair of this run (ADR 0026), made by `keys` and read by identity (the
+# private half) and the gateway (the public half). No key is committed; a new pair is made
+# on every start, and the volume goes with `down -v`.
+x-with-keys: &with-keys
+  volumes:
+    - session-keys:/keys
 
 # A health check of an app: its address answers with an accepted status.
 x-health: &health
@@ -34,6 +45,55 @@ services:
       interval: 1s
       timeout: 3s
       retries: 60
+
+  postgres-identity:
+    image: postgres:17.11-alpine
+    environment:
+      POSTGRES_DB: identity
+      POSTGRES_USER: identity
+      POSTGRES_PASSWORD: identity_visual
+    tmpfs: /var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U identity -d identity']
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+  # A new Ed25519 pair as shell exports (tools/scripts/session-keys.mjs).
+  keys:
+    <<: [*app, *with-keys]
+    command:
+      - node
+      - --input-type=module
+      - -e
+      - >-
+        import { writeFileSync } from 'node:fs';
+        import { newKeyPair } from './tools/scripts/session-keys.mjs';
+        const pair = newKeyPair();
+        const lines = Object.entries(pair).map(([k, v]) => `export $${k}=$${v}\n`);
+        writeFileSync('/keys/session.env', lines.join(''));
+
+  identity:
+    <<: [*app, *with-keys]
+    command:
+      - sh
+      - -c
+      - >-
+        . /keys/session.env && node apps/identity-service/dist/migrate.js &&
+        exec node apps/identity-service/dist/main.js
+    environment: { <<: *env, IDENTITY_PORT: '3003' }
+    healthcheck:
+      <<: *health
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:3003/health/ready').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+    depends_on:
+      postgres-identity: { condition: service_healthy }
+      keys: { condition: service_completed_successfully }
 
   # Migrations, then datagen --scale 300 --seed visual (the same catalog on every run).
   prepare:
@@ -68,15 +128,15 @@ services:
       prepare: { condition: service_completed_successfully }
 
   gateway:
-    <<: *app
-    command: node apps/api-gateway/dist/main.js
+    <<: [*app, *with-keys]
+    command: ['sh', '-c', '. /keys/session.env && exec node apps/api-gateway/dist/main.js']
     environment:
       <<: *env
       GATEWAY_PORT: '3001'
       CATALOG_SERVICE_URL: 'http://catalog:3002'
-      # A throwaway public key the gateway needs to start (ADR 0026). Its private half was
-      # never kept: nothing in this stack signs tokens, the tests use public pages only.
-      GATEWAY_JWT_PUBLIC_KEY: MCowBQYDK2VwAyEA1A4vK36el9VY7sFY1SuHRzkfJawrvypqZDg+e7k47aU=
+      IDENTITY_SERVICE_URL: 'http://identity:3003'
+      # The shop calls on the visitor's behalf from this network (ADR 0027).
+      GATEWAY_TRUSTED_PROXIES: loopback,uniquelocal
     healthcheck:
       <<: *health
       test:
@@ -88,6 +148,7 @@ services:
         ]
     depends_on:
       catalog: { condition: service_healthy }
+      identity: { condition: service_healthy }
 
   # The edge cases (e2e/seed.mjs), in before the shop starts: it caches the catalog.
   seed:
@@ -155,3 +216,7 @@ services:
       web: { condition: service_healthy }
       web-dead: { condition: service_healthy }
     profiles: [tests]
+
+volumes:
+  # Not tmpfs: a tmpfs volume is a new empty one in each container that mounts it.
+  session-keys:

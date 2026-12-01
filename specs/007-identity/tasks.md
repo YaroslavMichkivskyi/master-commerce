@@ -79,7 +79,7 @@ Nothing is installed on the host: the new tools are npm packages with prebuilt b
   `robots.txt` disallow; the header's "Account" link; tests with a stubbed gateway;
   the rendering test proves catalog pages read no cookie; reference screenshots updated
   (`pnpm --filter web test:visual --update`)
-- [ ] T015 Playwright journey (in the Docker run): sign-up → profile → add address →
+- [X] T015 Playwright journey (in the Docker run): sign-up → profile → add address →
   sign-out → sign-in, with JavaScript on and off; an action with a foreign `Origin` is
   refused; **then the stack is started with generated data and the pages and both
   Swagger UIs are opened for the owner to see**
