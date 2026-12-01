@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@YaroslavMichkivskyi'
 created_date: '2026-11-08T14:38:00Z'
-updated_date: '2026-11-28T15:20:00Z'
+updated_date: '2026-12-01T11:12:00Z'
 labels:
   - mvp
   - speckit-full
@@ -50,3 +50,14 @@ Spec: `specs/007-identity/`
 <!-- SECTION:PLAN:BEGIN -->
 speckit-full: spec specs/007-identity/ -> clarify -> plan (ADRs: token model, auth in gateway) -> tasks + test cases -> implement by phases: identity-service (users, argon2, JWT access + refresh rotation/revocation, roles, addresses) -> gateway (JWT check, roles, admin API admin-only, sign-in rate limit) -> web (sign-up, sign-in, sign-out, profile, addresses, protected pages) -> close-task
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Verification (T018, 2026-12-01):
+- NFR-001, sign-in (`pnpm --filter identity-service test:nfr`, PostgreSQL 17 in Testcontainers, the service in-process, 100 sign-ins each): one at a time P50 43.7 ms, P95 66.4 ms, max 77 ms; ten at once P50 114.8 ms, P95 153 ms, max 167.6 ms — limit 500 ms.
+- NFR-001, the gateway's token check (`pnpm --filter api-gateway test:nfr`, the running gateway's verifier, 2 000 checks): P50 0.265 ms, P95 0.438 ms, max 1.136 ms — limit 5 ms.
+- Full checks: format:check clean; turbo run lint typecheck test test:integration build --force — 31/31, none cached.
+- Fresh clone of task-7 (450cd0b) in a throwaway container of the dev image, no .env: pnpm install --frozen-lockfile, format:check, turbo run lint typecheck test build — 28/28.
+- Visual and journey tests in Docker: 69/69 (with and without JavaScript, a forged action refused).
+<!-- SECTION:NOTES:END -->

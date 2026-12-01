@@ -11,7 +11,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --dir src",
-    "test:integration": "vitest run --dir test"
+    "test:integration": "vitest run --dir test",
+    "test:nfr": "vitest run --dir nfr --silent=false"
   },
   "dependencies": {
     "@master-commerce/dto": "workspace:*",

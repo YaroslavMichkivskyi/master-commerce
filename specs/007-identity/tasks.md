@@ -91,7 +91,7 @@ Nothing is installed on the host: the new tools are npm packages with prebuilt b
   `setup` on `docker compose up`), `docs/technologies.md` (`jose`, Node's
   `crypto.argon2()`, server actions, `proxy.ts`), `docs/web-guidelines.md` (account
   pages), `docs/roadmap.md` (TASK-41 before checkout), `quickstart.md`
-- [ ] T018 NFR test (on demand): sign-in P95, the guard's added time; full checks
+- [X] T018 NFR test (on demand): sign-in P95, the guard's added time; full checks
   (`format:check`, `turbo run lint typecheck test test:integration build --force`),
   fresh clone; notes in TASK-7
 - [ ] T019 run the test cases ([test-cases.md](test-cases.md),

@@ -134,6 +134,7 @@ the working tree: `docker compose run --rm tools <command>`, for example
 | `pnpm test` | unit tests |
 | `pnpm test:integration` | integration tests on a throwaway PostgreSQL, started through the host's Docker (ADR [0019](docs/adr/0019-test-tooling-vitest-testcontainers.md)) |
 | `pnpm --filter catalog-service test:nfr` | storefront speed on 100 000 generated products (on demand, a few minutes; P95 per NFR) |
+| `pnpm --filter identity-service test:nfr`, `pnpm --filter api-gateway test:nfr` | sign-in speed and what the token check adds to a gateway request (on demand, seconds; P95 per NFR) |
 | `pnpm format` / `pnpm format:check` | Prettier |
 | `pnpm --filter <app> <script>` | one app only, e.g. `pnpm --filter catalog-service test` |
 | `pnpm add <package> --filter <app>` | a dependency (then `docker compose restart <app>`) |
