@@ -206,6 +206,36 @@ describe('api-gateway identity API -> identity-service', () => {
       expect(seen).toBeDefined();
     });
 
+    it('lets only 5 of 10 wrong sign-ins sent at once reach identity (AI review of TASK-7)', async () => {
+      let reached = 0;
+      answer = (_req, res) => {
+        reached += 1;
+        // As slow as a password check, so all ten are on their way together.
+        setTimeout(
+          () =>
+            res
+              .writeHead(401, { 'content-type': 'application/problem+json' })
+              .end(JSON.stringify({ status: 401, detail: 'E-mail or password is wrong' })),
+          200,
+        );
+      };
+      const statuses = (
+        await Promise.all(
+          Array.from({ length: 10 }, () => signIn('burst@example.test', '203.0.113.12')),
+        )
+      ).map((res) => res.status);
+      expect(reached).toBe(5);
+      expect(statuses.filter((s) => s === 401)).toHaveLength(5);
+      expect(statuses.filter((s) => s === 429)).toHaveLength(5);
+    });
+
+    it('counts no failure when identity does not answer', async () => {
+      answer = () => undefined;
+      for (let i = 0; i < 6; i++) await signIn('down@example.test', '203.0.113.13').expect(503);
+      wrongPassword();
+      await signIn('down@example.test', '203.0.113.13').expect(401); // reached identity
+    });
+
     it('documents the 429', async () => {
       const { paths } = (await http().get('/docs-json').expect(200)).body as {
         paths: Record<string, Record<string, { responses: object }>>;

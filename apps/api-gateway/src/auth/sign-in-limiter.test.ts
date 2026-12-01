@@ -19,10 +19,9 @@ describe('SignInLimiter', () => {
   const later = (seconds: number) => (now += seconds * 1000);
   afterEach(() => limiters.splice(0).forEach((l) => l.onModuleDestroy()));
 
-  /** A wrong password: admitted, then failed. */
+  /** A wrong password: admitted, and identity answers 401 — the failure counted stays. */
   const wrong = (l: SignInLimiter, email = 'jan@example.test', address = '203.0.113.7') => {
     l.admit(email, address);
-    l.failed(email, address);
   };
 
   it('refuses the 6th attempt after 5 failures for one e-mail, with the time to wait', () => {
@@ -60,6 +59,24 @@ describe('SignInLimiter', () => {
     l.succeeded('jan@example.test', '203.0.113.7');
     for (let i = 0; i < FAILURES_PER_EMAIL - 1; i++) wrong(l);
     expect(() => l.admit('jan@example.test', '203.0.113.7')).not.toThrow();
+  });
+
+  it('refuses the 6th of sign-ins sent at once, before any of them is answered', () => {
+    const l = limiter();
+    for (let i = 0; i < FAILURES_PER_EMAIL; i++) l.admit('jan@example.test', '203.0.113.7');
+    expect(() => l.admit('jan@example.test', '203.0.113.7')).toThrow(TooManySignInsError);
+  });
+
+  it('gives the failure back when identity gives no verdict on the password', () => {
+    const l = limiter();
+    for (let i = 0; i < FAILURES_PER_EMAIL; i++) {
+      l.admit('jan@example.test', '203.0.113.7');
+      l.released('jan@example.test', '203.0.113.7');
+    }
+    expect(() => l.admit('jan@example.test', '203.0.113.7')).not.toThrow();
+    // Nothing to give back: no window is made or taken below zero.
+    l.released('eva@example.test', '203.0.113.7');
+    expect(() => l.admit('eva@example.test', '203.0.113.7')).not.toThrow();
   });
 
   it('opens again when the window ends', () => {

@@ -45,8 +45,12 @@ export class SignInLimiter implements OnModuleDestroy {
   }
 
   /**
-   * Before a sign-in is passed on: counts it against the address and refuses it while
-   * either limit is reached. A refused attempt counts no further failure.
+   * Before a sign-in is passed on: refuses it while either limit is reached, otherwise
+   * counts it against the address and counts it as a failure in advance. Counted before
+   * identity answers, so sign-ins sent at once cannot all pass while the password checks
+   * run (AI review of TASK-7): a wrong password keeps the failure, the right one clears
+   * them (`succeeded`), an answer that is no verdict on the password gives it back
+   * (`released`). A refused attempt counts nothing.
    */
   admit(email: string, address: string): void {
     const blocked = [
@@ -58,16 +62,24 @@ export class SignInLimiter implements OnModuleDestroy {
       throw new TooManySignInsError(Math.max(1, Math.ceil((endsAt - this.now()) / 1000)));
     }
     this.count(this.addressKey(address));
-  }
-
-  /** A wrong e-mail or password: one more failure for that e-mail from that address. */
-  failed(email: string, address: string): void {
     this.count(this.failureKey(email, address));
   }
 
   /** The right password clears the failures of that e-mail from that address. */
   succeeded(email: string, address: string): void {
     this.windows.delete(this.failureKey(email, address));
+  }
+
+  /**
+   * Identity gave no verdict on the password (it failed or did not answer): the failure
+   * counted in advance is given back. The attempt still counts against the address.
+   */
+  released(email: string, address: string): void {
+    const key = this.failureKey(email, address);
+    const window = this.live(key);
+    if (!window) return;
+    window.count -= 1;
+    if (window.count <= 0) this.windows.delete(key);
   }
 
   /** How many windows are kept now; for tests of the sweep. */

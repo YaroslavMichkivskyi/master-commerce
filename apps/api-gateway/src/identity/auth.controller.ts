@@ -67,8 +67,9 @@ export class AuthController {
       this.limiter.succeeded(body.email, address);
       return session;
     } catch (error) {
-      if (error instanceof UpstreamProblem && error.getStatus() === 401) {
-        this.limiter.failed(body.email, address);
+      // 401 is a wrong e-mail or password: the failure counted on admission stays.
+      if (!(error instanceof UpstreamProblem && error.getStatus() === 401)) {
+        this.limiter.released(body.email, address);
       }
       throw error;
     }
